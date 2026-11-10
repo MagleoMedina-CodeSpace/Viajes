@@ -12,6 +12,8 @@ import { Tasa } from '../domain/tasa.entity';
 import { TituloGasto } from '../domain/titulo-gasto.entity';
 import { TituloImpuesto } from '../domain/titulo-impuesto.entity';
 import { TituloViaje } from '../domain/titulo-viaje.entity';
+import { TituloServicio } from '../domain/titulo-servicio.entity';
+import { ServicioEspecial } from '../domain/servicio-especial.entity';
 import { Vehiculo } from '../domain/vehiculo.entity';
 import { Viaje } from '../domain/viaje.entity';
 import { toIsoDate, toIsoDateTime } from './dates';
@@ -95,6 +97,30 @@ export function tituloImpuestoJson(t: TituloImpuesto) {
 
 export function tituloViajeJson(t: TituloViaje) {
   return { id: t.id, nombre: text(t.nombre) };
+}
+
+export function tituloServicioJson(t: TituloServicio) {
+  return { id: t.id, nombre: text(t.nombre) };
+}
+
+export function servicioEspecialJson(s: ServicioEspecial) {
+  return {
+    id: s.id,
+    tituloServicio: s.tituloServicio ? tituloServicioJson(s.tituloServicio) : undefined,
+    fecha: s.fecha == null ? undefined : toIsoDate(s.fecha),
+    vehiculo: s.vehiculo ? vehiculoJson(s.vehiculo) : undefined,
+    chofer: s.chofer ? choferJson(s.chofer) : undefined,
+    tasa: num(s.tasa),
+    pagoContratadoUsd: num(s.pagoContratadoUsd),
+    pagoChoferBs: num(s.pagoChoferBs),
+    litros: num(s.litros),
+    gastoCombustibleBs: num(s.gastoCombustibleBs),
+    peajesBs: num(s.peajesBs),
+    pagoViajesUsd: num(s.pagoViajesUsd),
+    totalBsGastos: num(s.totalBsGastos),
+    totalUsdGastos: num(s.totalUsdGastos),
+    totalMenosGastos: num(s.totalMenosGastos),
+  };
 }
 
 export function gastoImpuestoJson(g: GastoImpuesto) {

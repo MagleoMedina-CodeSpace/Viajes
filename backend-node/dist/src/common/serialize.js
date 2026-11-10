@@ -11,6 +11,8 @@ exports.tituloGastoJson = tituloGastoJson;
 exports.gastoVarioJson = gastoVarioJson;
 exports.tituloImpuestoJson = tituloImpuestoJson;
 exports.tituloViajeJson = tituloViajeJson;
+exports.tituloServicioJson = tituloServicioJson;
+exports.servicioEspecialJson = servicioEspecialJson;
 exports.gastoImpuestoJson = gastoImpuestoJson;
 exports.gastoGasoilJson = gastoGasoilJson;
 exports.gasoilEstacionarioJson = gasoilEstacionarioJson;
@@ -83,6 +85,28 @@ function tituloImpuestoJson(t) {
 }
 function tituloViajeJson(t) {
     return { id: t.id, nombre: text(t.nombre) };
+}
+function tituloServicioJson(t) {
+    return { id: t.id, nombre: text(t.nombre) };
+}
+function servicioEspecialJson(s) {
+    return {
+        id: s.id,
+        tituloServicio: s.tituloServicio ? tituloServicioJson(s.tituloServicio) : undefined,
+        fecha: s.fecha == null ? undefined : (0, dates_1.toIsoDate)(s.fecha),
+        vehiculo: s.vehiculo ? vehiculoJson(s.vehiculo) : undefined,
+        chofer: s.chofer ? choferJson(s.chofer) : undefined,
+        tasa: num(s.tasa),
+        pagoContratadoUsd: num(s.pagoContratadoUsd),
+        pagoChoferBs: num(s.pagoChoferBs),
+        litros: num(s.litros),
+        gastoCombustibleBs: num(s.gastoCombustibleBs),
+        peajesBs: num(s.peajesBs),
+        pagoViajesUsd: num(s.pagoViajesUsd),
+        totalBsGastos: num(s.totalBsGastos),
+        totalUsdGastos: num(s.totalUsdGastos),
+        totalMenosGastos: num(s.totalMenosGastos),
+    };
 }
 function gastoImpuestoJson(g) {
     return {

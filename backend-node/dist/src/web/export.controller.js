@@ -21,6 +21,7 @@ const gastos_impuestos_service_1 = require("../service/gastos-impuestos.service"
 const gastos_gasoil_service_1 = require("../service/gastos-gasoil.service");
 const gasoil_estacionario_service_1 = require("../service/gasoil-estacionario.service");
 const ingresos_service_1 = require("../service/ingresos.service");
+const servicios_especiales_service_1 = require("../service/servicios-especiales.service");
 const relacion_reportes_service_1 = require("../service/relacion-reportes.service");
 const empresa_repository_1 = require("../repo/empresa.repository");
 const titulo_viaje_repository_1 = require("../repo/titulo-viaje.repository");
@@ -51,7 +52,8 @@ let ExportController = class ExportController {
     estacionarioServicio;
     ingresosServicio;
     relacionServicio;
-    constructor(servicio, reporteServicio, empresaRepo, tituloViajeRepo, gastosServicio, impuestosServicio, gasoilServicio, estacionarioServicio, ingresosServicio, relacionServicio) {
+    serviciosEspeciales;
+    constructor(servicio, reporteServicio, empresaRepo, tituloViajeRepo, gastosServicio, impuestosServicio, gasoilServicio, estacionarioServicio, ingresosServicio, relacionServicio, serviciosEspeciales) {
         this.servicio = servicio;
         this.reporteServicio = reporteServicio;
         this.empresaRepo = empresaRepo;
@@ -62,6 +64,7 @@ let ExportController = class ExportController {
         this.estacionarioServicio = estacionarioServicio;
         this.ingresosServicio = ingresosServicio;
         this.relacionServicio = relacionServicio;
+        this.serviciosEspeciales = serviciosEspeciales;
     }
     async nombre(empresaId, prefijo, desde, hasta) {
         const empresa = empresaId != null ? await this.empresaRepo.findById(empresaId) : null;
@@ -225,6 +228,17 @@ let ExportController = class ExportController {
         res.setHeader('Content-Length', String(buffer.length));
         res.end(buffer);
     }
+    async serviciosEspecialesPdf(res, tituloId, desde, hasta, color) {
+        const idTitulo = Number(tituloId);
+        const buffer = await this.serviciosEspeciales.crearPdf(idTitulo, desde, hasta, colorDe(color, '#26324a'));
+        const d = fechaArchivo(desde, 'inicio');
+        const h = fechaArchivo(hasta, 'hoy');
+        const nombre = `servicios_especiales_${idTitulo}_${d}_${h}`;
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="${nombre}.pdf"`);
+        res.setHeader('Content-Length', String(buffer.length));
+        res.end(buffer);
+    }
     async relacion(res, tipo, desde, hasta) {
         const valido = relacion_reportes_service_1.TIPOS_RELACION.includes(tipo)
             ? tipo
@@ -373,6 +387,17 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], ExportController.prototype, "ingresos", null);
 __decorate([
+    (0, common_1.Get)('servicios-especiales'),
+    __param(0, (0, common_1.Res)()),
+    __param(1, (0, common_1.Query)('tituloId')),
+    __param(2, (0, common_1.Query)('desde')),
+    __param(3, (0, common_1.Query)('hasta')),
+    __param(4, (0, common_1.Query)('color')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, String, String]),
+    __metadata("design:returntype", Promise)
+], ExportController.prototype, "serviciosEspecialesPdf", null);
+__decorate([
     (0, common_1.Get)('relacion/:tipo'),
     __param(0, (0, common_1.Res)()),
     __param(1, (0, common_1.Param)('tipo')),
@@ -393,6 +418,7 @@ exports.ExportController = ExportController = __decorate([
         gastos_gasoil_service_1.GastosGasoilService,
         gasoil_estacionario_service_1.GasoilEstacionarioService,
         ingresos_service_1.IngresosService,
-        relacion_reportes_service_1.RelacionReportesService])
+        relacion_reportes_service_1.RelacionReportesService,
+        servicios_especiales_service_1.ServiciosEspecialesService])
 ], ExportController);
 //# sourceMappingURL=export.controller.js.map

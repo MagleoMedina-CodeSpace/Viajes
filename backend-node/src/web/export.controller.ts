@@ -7,6 +7,7 @@ import { GastosImpuestosService } from '../service/gastos-impuestos.service';
 import { GastosGasoilService } from '../service/gastos-gasoil.service';
 import { GasoilEstacionarioService } from '../service/gasoil-estacionario.service';
 import { IngresosService } from '../service/ingresos.service';
+import { ServiciosEspecialesService } from '../service/servicios-especiales.service';
 import {
   RelacionReportesService,
   TIPOS_RELACION,
@@ -50,6 +51,7 @@ export class ExportController {
     private readonly estacionarioServicio: GasoilEstacionarioService,
     private readonly ingresosServicio: IngresosService,
     private readonly relacionServicio: RelacionReportesService,
+    private readonly serviciosEspeciales: ServiciosEspecialesService,
   ) {}
 
   /** Nombre base "<prefijo>_<empresa>_<desde>_<hasta>" para adjuntar. */
@@ -330,6 +332,31 @@ export class ExportController {
     const d = fechaArchivo(desde, 'inicio');
     const h = fechaArchivo(hasta, 'hoy');
     const nombre = `ingresos_${d}_${h}`;
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombre}.pdf"`);
+    res.setHeader('Content-Length', String(buffer.length));
+    res.end(buffer);
+  }
+
+  /** PDF de servicios especiales: título como cabecera y hoja de resumen. */
+  @Get('servicios-especiales')
+  async serviciosEspecialesPdf(
+    @Res() res: Response,
+    @Query('tituloId') tituloId?: string,
+    @Query('desde') desde?: string,
+    @Query('hasta') hasta?: string,
+    @Query('color') color?: string,
+  ) {
+    const idTitulo = Number(tituloId);
+    const buffer = await this.serviciosEspeciales.crearPdf(
+      idTitulo,
+      desde,
+      hasta,
+      colorDe(color, '#26324a'),
+    );
+    const d = fechaArchivo(desde, 'inicio');
+    const h = fechaArchivo(hasta, 'hoy');
+    const nombre = `servicios_especiales_${idTitulo}_${d}_${h}`;
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombre}.pdf"`);
     res.setHeader('Content-Length', String(buffer.length));

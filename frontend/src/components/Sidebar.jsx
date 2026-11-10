@@ -20,6 +20,7 @@ import {
   FiPieChart,
   FiTrendingUp,
   FiStar,
+  FiZap,
 } from 'react-icons/fi'
 import { api } from '../api/client.js'
 import Modal from './Modal.jsx'
@@ -272,6 +273,19 @@ export default function Sidebar({ vista, onNavigate, onTasa, onPullCompletado })
             <span className="txt">Relación</span>
           </span>
           <span className="etiqueta">reportes</span>
+        </button>
+
+        <button
+          type="button"
+          className={`nav-tasa${vista === 'servicios-especiales' ? ' activo' : ''}`}
+          onClick={() => onNavigate('servicios-especiales')}
+          title="Servicios especiales"
+        >
+          <span className="nav-padre-eti">
+            <FiZap aria-hidden="true" />
+            <span className="txt">Servicios especiales</span>
+          </span>
+          <span className="etiqueta">especiales</span>
         </button>
 
         <button type="button" className="nav-tasa" onClick={onTasa} title="Tasa">

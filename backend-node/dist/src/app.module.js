@@ -29,6 +29,8 @@ const tasa_entity_1 = require("./domain/tasa.entity");
 const titulo_gasto_entity_1 = require("./domain/titulo-gasto.entity");
 const titulo_impuesto_entity_1 = require("./domain/titulo-impuesto.entity");
 const titulo_viaje_entity_1 = require("./domain/titulo-viaje.entity");
+const titulo_servicio_entity_1 = require("./domain/titulo-servicio.entity");
+const servicio_especial_entity_1 = require("./domain/servicio-especial.entity");
 const vehiculo_entity_1 = require("./domain/vehiculo.entity");
 const viaje_entity_1 = require("./domain/viaje.entity");
 const chofer_repository_1 = require("./repo/chofer.repository");
@@ -44,6 +46,8 @@ const tasa_repository_1 = require("./repo/tasa.repository");
 const titulo_gasto_repository_1 = require("./repo/titulo-gasto.repository");
 const titulo_impuesto_repository_1 = require("./repo/titulo-impuesto.repository");
 const titulo_viaje_repository_1 = require("./repo/titulo-viaje.repository");
+const titulo_servicio_repository_1 = require("./repo/titulo-servicio.repository");
+const servicio_especial_repository_1 = require("./repo/servicio-especial.repository");
 const vehiculo_repository_1 = require("./repo/vehiculo.repository");
 const viaje_repository_1 = require("./repo/viaje.repository");
 const tasa_service_1 = require("./service/tasa.service");
@@ -55,6 +59,7 @@ const gastos_varios_service_1 = require("./service/gastos-varios.service");
 const ingresos_service_1 = require("./service/ingresos.service");
 const reporte_empresa_service_1 = require("./service/reporte-empresa.service");
 const relacion_reportes_service_1 = require("./service/relacion-reportes.service");
+const servicios_especiales_service_1 = require("./service/servicios-especiales.service");
 const turso_sync_service_1 = require("./service/turso-sync.service");
 const total_reparacion_service_1 = require("./service/total-reparacion.service");
 const stock_gasoil_service_1 = require("./service/stock-gasoil.service");
@@ -70,6 +75,8 @@ const recorridos_controller_1 = require("./web/recorridos.controller");
 const titulos_gasto_controller_1 = require("./web/titulos-gasto.controller");
 const titulos_impuesto_controller_1 = require("./web/titulos-impuesto.controller");
 const titulos_viaje_controller_1 = require("./web/titulos-viaje.controller");
+const titulos_servicio_controller_1 = require("./web/titulos-servicio.controller");
+const servicios_especiales_controller_1 = require("./web/servicios-especiales.controller");
 const vehiculos_controller_1 = require("./web/vehiculos.controller");
 const viajes_controller_1 = require("./web/viajes.controller");
 const tasa_controller_1 = require("./web/tasa.controller");
@@ -96,6 +103,8 @@ const ENTIDADES = [
     titulo_gasto_entity_1.TituloGasto,
     titulo_impuesto_entity_1.TituloImpuesto,
     titulo_viaje_entity_1.TituloViaje,
+    titulo_servicio_entity_1.TituloServicio,
+    servicio_especial_entity_1.ServicioEspecial,
     vehiculo_entity_1.Vehiculo,
     viaje_entity_1.Viaje,
 ];
@@ -136,6 +145,8 @@ exports.AppModule = AppModule = __decorate([
             titulos_gasto_controller_1.TituloGastoController,
             titulos_impuesto_controller_1.TituloImpuestoController,
             titulos_viaje_controller_1.TituloViajeController,
+            titulos_servicio_controller_1.TituloServicioController,
+            servicios_especiales_controller_1.ServicioEspecialController,
             vehiculos_controller_1.VehiculoController,
             viajes_controller_1.ViajeController,
             tasa_controller_1.TasaController,
@@ -158,6 +169,8 @@ exports.AppModule = AppModule = __decorate([
             titulo_gasto_repository_1.TituloGastoRepository,
             titulo_impuesto_repository_1.TituloImpuestoRepository,
             titulo_viaje_repository_1.TituloViajeRepository,
+            titulo_servicio_repository_1.TituloServicioRepository,
+            servicio_especial_repository_1.ServicioEspecialRepository,
             vehiculo_repository_1.VehiculoRepository,
             viaje_repository_1.ViajeRepository,
             tasa_service_1.TasaService,
@@ -169,6 +182,7 @@ exports.AppModule = AppModule = __decorate([
             ingresos_service_1.IngresosService,
             reporte_empresa_service_1.ReporteEmpresaService,
             relacion_reportes_service_1.RelacionReportesService,
+            servicios_especiales_service_1.ServiciosEspecialesService,
             turso_sync_service_1.TursoSyncService,
             total_reparacion_service_1.TotalReparacionService,
             stock_gasoil_service_1.StockGasoilService,

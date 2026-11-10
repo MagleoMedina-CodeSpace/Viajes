@@ -16,6 +16,7 @@ import GastosImpuestos from './views/GastosImpuestos.jsx'
 import GastosGasoil from './views/GastosGasoil.jsx'
 import Ingresos from './views/Ingresos.jsx'
 import Relacion from './views/Relacion.jsx'
+import ServiciosEspeciales from './views/ServiciosEspeciales.jsx'
 import './App.css'
 
 function App() {
@@ -74,6 +75,7 @@ function App() {
           {vista === 'gastos-gasoil' && <GastosGasoil />}
           {vista === 'ingresos' && <Ingresos />}
           {vista === 'relacion' && <Relacion />}
+          {vista === 'servicios-especiales' && <ServiciosEspeciales />}
         </Fragment>
       </main>
 

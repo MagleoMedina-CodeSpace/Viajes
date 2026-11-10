@@ -41,6 +41,36 @@ const COLUMNAS: ColumnaNueva[] = [
     columna: 'privado',
     ddl: 'ALTER TABLE vehiculos ADD COLUMN privado integer NOT NULL DEFAULT 0',
   },
+  {
+    tabla: 'titulo_servicio',
+    columna: 'id',
+    ddl: `CREATE TABLE IF NOT EXISTS titulo_servicio (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      nombre varchar(100) NOT NULL UNIQUE,
+      eliminado integer NOT NULL DEFAULT 0
+    )`,
+  },
+  {
+    tabla: 'servicios_especiales',
+    columna: 'id',
+    ddl: `CREATE TABLE IF NOT EXISTS servicios_especiales (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      titulo_servicio_id bigint NOT NULL REFERENCES titulo_servicio(id),
+      fecha integer NOT NULL,
+      vehiculo_id bigint NOT NULL REFERENCES vehiculos(id),
+      chofer_id bigint NOT NULL REFERENCES choferes(id),
+      tasa real NOT NULL DEFAULT 0,
+      pago_contratado_usd real NOT NULL DEFAULT 0,
+      pago_chofer_bs real NOT NULL DEFAULT 0,
+      litros real NOT NULL DEFAULT 0,
+      gasto_combustible_bs real NOT NULL DEFAULT 0,
+      peajes_bs real NOT NULL DEFAULT 0,
+      pago_viajes_usd real NOT NULL DEFAULT 0,
+      total_bs_gastos real NOT NULL DEFAULT 0,
+      total_usd_gastos real NOT NULL DEFAULT 0,
+      total_menos_gastos real NOT NULL DEFAULT 0
+    )`,
+  },
 ];
 
 /**
