@@ -95,17 +95,22 @@ export class StockGasoilService {
   }
 
   /**
-   * Resumen de gasoil de un viaje personalizado: solo cuenta los viajes de
-   * ese título y muestra los vehículos que usaron. Las compras son las del
-   * stock global de esos mismos vehículos.
+   * Resumen de gasoil de uno o varios viajes personalizados: solo cuenta los
+   * viajes de esos títulos y muestra los vehículos que usaron. Las compras son
+   * las del stock global de esos mismos vehículos.
    */
-  async resumenPorTitulo(tituloId: number): Promise<ResumenGasoil> {
+  async resumenPorTitulo(tituloIds: number | number[]): Promise<ResumenGasoil> {
+    const idsTitulos = (Array.isArray(tituloIds) ? tituloIds : [tituloIds]).filter(
+      (id) => Number.isFinite(id) && id > 0,
+    );
+    if (idsTitulos.length === 0) return this.armarResumen([], []);
+
     const usados = await this.viajes
       .createQueryBuilder('v')
       .select('v.vehiculo_id', 'vehiculoId')
       .addSelect('COALESCE(SUM(v.litros), 0)', 'litros')
       .addSelect('COALESCE(SUM(v.combustible), 0)', 'combustible')
-      .where('v.titulo_viaje_id = :tituloId', { tituloId })
+      .where('v.titulo_viaje_id IN (:...idsTitulos)', { idsTitulos })
       .groupBy('v.vehiculo_id')
       .getRawMany<{ vehiculoId: string | null; litros: string; combustible: string }>();
 

@@ -5,14 +5,15 @@ import ConsultarServicioEspecial from '../components/ConsultarServicioEspecial.j
 const PESTANAS = [
   { id: 'registrar', label: 'Registrar' },
   { id: 'consultar', label: 'Consultar' },
+  { id: 'modificar', label: 'Modificar' },
 ]
 
-/** Sección «Servicios especiales»: registrar y consultar/exportar. */
+/** Sección «Servicios especiales»: registrar, consultar/exportar y editar/eliminar. */
 export default function ServiciosEspeciales() {
   const [pestana, setPestana] = useState('registrar')
 
   return (
-    <div className={`vista${pestana === 'consultar' ? ' ancha' : ''}`}>
+    <div className={`vista${pestana === 'registrar' ? '' : ' ancha'}`}>
       <header className="vista-cab">
         <div>
           <h1>Servicios especiales</h1>
@@ -38,6 +39,7 @@ export default function ServiciosEspeciales() {
 
       {pestana === 'registrar' && <RegistrarServicioEspecial />}
       {pestana === 'consultar' && <ConsultarServicioEspecial />}
+      {pestana === 'modificar' && <ConsultarServicioEspecial modo="modificar" />}
     </div>
   )
 }

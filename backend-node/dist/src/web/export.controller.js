@@ -128,10 +128,42 @@ let ExportController = class ExportController {
             conMonto: conMonto !== 'false',
             sinChofer: sinChofer === 'true',
             color: colorDe(color, '#26324a'),
-            tituloViajeId: idTitulo,
+            tituloViajeIds: [idTitulo],
         });
         const base = await this.nombre(idEmpresa > 0 ? idEmpresa : null, 'reporte', desde, hasta);
         const nombre = `${base}_${slug(titulo.nombre)}`;
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="${nombre}.pdf"`);
+        res.setHeader('Content-Length', String(buffer.length));
+        res.end(buffer);
+    }
+    async fusionPersonalizados(res, tituloViajeIds, empresaId, vehiculoId, desde, hasta, conMonto, sinChofer, color) {
+        const ids = (tituloViajeIds ?? '')
+            .split(',')
+            .map((valor) => Number(valor.trim()))
+            .filter((id) => Number.isFinite(id) && id > 0);
+        if (ids.length < 2) {
+            throw new api_exception_1.ApiException(400, 'Seleccione al menos 2 títulos para fusionar el reporte');
+        }
+        for (const id of ids) {
+            if (!(await this.tituloViajeRepo.findById(id))) {
+                throw new api_exception_1.ApiException(404, `Título de viaje personalizado no encontrado: ${id}`);
+            }
+        }
+        const idEmpresa = empresaId ? Number(empresaId) : 0;
+        const buffer = await this.reporteServicio.generarPdf({
+            empresaId: idEmpresa,
+            vehiculoId: vehiculoId ? Number(vehiculoId) : null,
+            desde,
+            hasta,
+            conMonto: conMonto !== 'false',
+            sinChofer: sinChofer === 'true',
+            color: colorDe(color, '#26324a'),
+            tituloViajeIds: ids,
+        });
+        const d = fechaArchivo(desde, 'inicio');
+        const h = fechaArchivo(hasta, 'hoy');
+        const nombre = `reporte_personalizados_fusion_${d}_${h}`;
         res.setHeader('Content-Type', 'application/pdf');
         res.setHeader('Content-Disposition', `attachment; filename="${nombre}.pdf"`);
         res.setHeader('Content-Length', String(buffer.length));
@@ -308,6 +340,21 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, String, String, String, String, String, String, String]),
     __metadata("design:returntype", Promise)
 ], ExportController.prototype, "reportePersonalizado", null);
+__decorate([
+    (0, common_1.Get)('personalizados/fusion'),
+    __param(0, (0, common_1.Res)()),
+    __param(1, (0, common_1.Query)('tituloViajeIds')),
+    __param(2, (0, common_1.Query)('empresaId')),
+    __param(3, (0, common_1.Query)('vehiculoId')),
+    __param(4, (0, common_1.Query)('desde')),
+    __param(5, (0, common_1.Query)('hasta')),
+    __param(6, (0, common_1.Query)('conMonto')),
+    __param(7, (0, common_1.Query)('sinChofer')),
+    __param(8, (0, common_1.Query)('color')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, String, String, String, String, String, String]),
+    __metadata("design:returntype", Promise)
+], ExportController.prototype, "fusionPersonalizados", null);
 __decorate([
     (0, common_1.Get)('privados/reporte'),
     __param(0, (0, common_1.Res)()),

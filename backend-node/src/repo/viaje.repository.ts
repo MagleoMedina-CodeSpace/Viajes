@@ -68,6 +68,45 @@ export class ViajeRepository {
   }
 
   /**
+   * Viajes personalizados de varios títulos a la vez (reporte fusionado).
+   * Con la lista vacía no hay nada que buscar.
+   */
+  buscarPorTitulos(
+    tituloIds: number[],
+    empresaId?: number | null,
+    vehiculoId?: number | null,
+    desde?: string,
+    hasta?: string,
+  ): Promise<Viaje[]> {
+    if (tituloIds.length === 0) return Promise.resolve([]);
+    const qb = this.repo
+      .createQueryBuilder('v')
+      .leftJoinAndSelect('v.chofer', 'chofer')
+      .leftJoinAndSelect('v.empresa', 'empresa')
+      .leftJoinAndSelect('v.vehiculo', 'vehiculo')
+      .leftJoinAndSelect('v.tituloViaje', 'tituloViaje')
+      .leftJoinAndSelect('v.puntoSalida', 'puntoSalida')
+      .leftJoinAndSelect('v.puntoLlegada', 'puntoLlegada')
+      .leftJoinAndSelect('v.gastos', 'gastos')
+      .where('v.titulo_viaje_id IN (:...tituloIds)', { tituloIds })
+      .orderBy('v.fechaInicio', 'DESC');
+
+    if (empresaId != null && Number.isFinite(empresaId) && empresaId > 0) {
+      qb.andWhere('empresa.id = :empresaId', { empresaId });
+    }
+    if (vehiculoId != null && Number.isFinite(vehiculoId) && vehiculoId > 0) {
+      qb.andWhere('vehiculo.id = :vehiculoId', { vehiculoId });
+    }
+    if (desde && hasta) {
+      qb.andWhere('v.fechaInicio BETWEEN :desde AND :hasta', {
+        desde: dateOnlyToMillis(desde),
+        hasta: dateOnlyToMillis(hasta),
+      });
+    }
+    return qb.getMany();
+  }
+
+  /**
    * Viajes NORMALES de una lista de vehículos (reporte de privados). Con la
    * lista vacía no hay nada que buscar.
    */

@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.calcularTotales = calcularTotales;
+exports.agruparPorVehiculo = agruparPorVehiculo;
 exports.htmlServiciosEspeciales = htmlServiciosEspeciales;
 const dates_1 = require("../common/dates");
 const gastos_seccion_builder_1 = require("./gastos-seccion.builder");
@@ -19,90 +20,74 @@ const nombreVehiculo = (v) => {
     const texto = `${v?.marca ?? ''} ${v?.modelo ?? ''}`.trim();
     return v?.placa ? `${texto || 'Vehículo'} (${v.placa})` : texto || '—';
 };
-const nombreChofer = (c) => `${c?.nombre ?? ''} ${c?.apellido ?? ''}`.trim() || '—';
-function sumarFilas(filas) {
-    const suma = {
-        pagoContratadoUsd: 0,
-        pagoChoferBs: 0,
-        litros: 0,
-        gastoCombustibleBs: 0,
-        peajesBs: 0,
-        pagoViajesUsd: 0,
-        totalBsGastos: 0,
-        totalUsdGastos: 0,
-        totalMenosGastos: 0,
-    };
+function agruparPorVehiculo(filas) {
+    const grupos = new Map();
     for (const f of filas) {
-        suma.pagoContratadoUsd += num(f.pagoContratadoUsd);
-        suma.pagoChoferBs += num(f.pagoChoferBs);
-        suma.litros += num(f.litros);
-        suma.gastoCombustibleBs += num(f.gastoCombustibleBs);
-        suma.peajesBs += num(f.peajesBs);
-        suma.pagoViajesUsd += num(f.pagoViajesUsd);
-        suma.totalBsGastos += num(f.totalBsGastos);
-        suma.totalUsdGastos += num(f.totalUsdGastos);
-        suma.totalMenosGastos += num(f.totalMenosGastos);
+        const clave = nombreVehiculo(f.vehiculo);
+        const grupo = grupos.get(clave) ?? {
+            vehiculo: clave,
+            pagoContratadoUsd: 0,
+            pagoChoferBs: 0,
+            litros: 0,
+            gastoCombustibleBs: 0,
+            peajesBs: 0,
+            totalBsGastos: 0,
+            totalUsdGastos: 0,
+            pagoViajesUsd: 0,
+            totalMenosGastos: 0,
+            gastosUsd: 0,
+        };
+        const totalBsFila = num(f.totalBsGastos);
+        const tasaFila = num(f.tasa);
+        grupo.pagoContratadoUsd += num(f.pagoContratadoUsd);
+        grupo.pagoChoferBs += num(f.pagoChoferBs);
+        grupo.litros += num(f.litros);
+        grupo.gastoCombustibleBs += num(f.gastoCombustibleBs);
+        grupo.peajesBs += num(f.peajesBs);
+        grupo.totalBsGastos += totalBsFila;
+        grupo.gastosUsd += tasaFila > 0 ? totalBsFila / tasaFila : 0;
+        grupo.pagoViajesUsd += num(f.pagoViajesUsd);
+        grupos.set(clave, grupo);
     }
-    for (const clave of Object.keys(suma)) {
-        suma[clave] = (0, dates_1.round2)(suma[clave]);
-    }
-    return suma;
+    return [...grupos.values()]
+        .map(({ gastosUsd, ...g }) => {
+        const totalUsdGastos = (0, dates_1.round2)(g.pagoContratadoUsd + gastosUsd);
+        return {
+            vehiculo: g.vehiculo,
+            pagoContratadoUsd: (0, dates_1.round2)(g.pagoContratadoUsd),
+            pagoChoferBs: (0, dates_1.round2)(g.pagoChoferBs),
+            litros: (0, dates_1.round2)(g.litros),
+            gastoCombustibleBs: (0, dates_1.round2)(g.gastoCombustibleBs),
+            peajesBs: (0, dates_1.round2)(g.peajesBs),
+            totalBsGastos: (0, dates_1.round2)(g.totalBsGastos),
+            totalUsdGastos,
+            pagoViajesUsd: (0, dates_1.round2)(g.pagoViajesUsd),
+            totalMenosGastos: (0, dates_1.round2)(g.pagoViajesUsd - totalUsdGastos),
+        };
+    })
+        .sort((a, b) => a.vehiculo.localeCompare(b.vehiculo));
 }
 function htmlServiciosEspeciales(params) {
-    const { titulo, rango, filas, tasa, color, logoUri } = params;
-    const suma = sumarFilas(filas);
-    const cuerpo = filas
-        .map((f, i) => `
+    const { titulo, rango, filas, color, logoUri } = params;
+    const grupos = agruparPorVehiculo(filas);
+    const cuerpo = grupos
+        .map((g, i) => `
         <tr class="${i % 2 ? 'par' : ''}">
-          <td>${(0, gastos_seccion_builder_1.escapar)((0, gastos_seccion_builder_1.fechaCorta)(f.fecha))}</td>
-          <td>${(0, gastos_seccion_builder_1.escapar)(nombreVehiculo(f.vehiculo))}</td>
-          <td>${(0, gastos_seccion_builder_1.escapar)(nombreChofer(f.chofer))}</td>
-          <td class="num">${(0, gastos_seccion_builder_1.formatearDinero)(num(f.tasa))}</td>
-          <td class="num">$ ${(0, gastos_seccion_builder_1.formatearDinero)(num(f.pagoContratadoUsd))}</td>
-          <td class="num">${(0, gastos_seccion_builder_1.formatearDinero)(num(f.pagoChoferBs))}</td>
-          <td class="num">${(0, gastos_seccion_builder_1.formatearDinero)(num(f.litros))}</td>
-          <td class="num">${(0, gastos_seccion_builder_1.formatearDinero)(num(f.gastoCombustibleBs))}</td>
-          <td class="num">${(0, gastos_seccion_builder_1.formatearDinero)(num(f.peajesBs))}</td>
-          <td class="num">${(0, gastos_seccion_builder_1.formatearDinero)(num(f.totalBsGastos))}</td>
-          <td class="num">$ ${(0, gastos_seccion_builder_1.formatearDinero)(num(f.totalUsdGastos))}</td>
-          <td class="num">$ ${(0, gastos_seccion_builder_1.formatearDinero)(num(f.pagoViajesUsd))}</td>
-          <td class="num">$ ${(0, gastos_seccion_builder_1.formatearDinero)(num(f.totalMenosGastos))}</td>
+          <td>${(0, gastos_seccion_builder_1.escapar)(g.vehiculo)}</td>
+          <td class="num">$ ${(0, gastos_seccion_builder_1.formatearDinero)(g.pagoContratadoUsd)}</td>
+          <td class="num">${(0, gastos_seccion_builder_1.formatearDinero)(g.pagoChoferBs)}</td>
+          <td class="num">${(0, gastos_seccion_builder_1.formatearDinero)(g.litros)}</td>
+          <td class="num">${(0, gastos_seccion_builder_1.formatearDinero)(g.gastoCombustibleBs)}</td>
+          <td class="num">${(0, gastos_seccion_builder_1.formatearDinero)(g.peajesBs)}</td>
+          <td class="num">${(0, gastos_seccion_builder_1.formatearDinero)(g.totalBsGastos)}</td>
+          <td class="num">$ ${(0, gastos_seccion_builder_1.formatearDinero)(g.totalUsdGastos)}</td>
+          <td class="num">$ ${(0, gastos_seccion_builder_1.formatearDinero)(g.pagoViajesUsd)}</td>
+          <td class="num">$ ${(0, gastos_seccion_builder_1.formatearDinero)(g.totalMenosGastos)}</td>
         </tr>`)
         .join('');
-    const total = filas.length
-        ? `
-        <tr class="total">
-          <td colspan="3">TOTAL</td>
-          <td class="num"></td>
-          <td class="num">$ ${(0, gastos_seccion_builder_1.formatearDinero)(suma.pagoContratadoUsd)}</td>
-          <td class="num">${(0, gastos_seccion_builder_1.formatearDinero)(suma.pagoChoferBs)}</td>
-          <td class="num">${(0, gastos_seccion_builder_1.formatearDinero)(suma.litros)}</td>
-          <td class="num">${(0, gastos_seccion_builder_1.formatearDinero)(suma.gastoCombustibleBs)}</td>
-          <td class="num">${(0, gastos_seccion_builder_1.formatearDinero)(suma.peajesBs)}</td>
-          <td class="num">${(0, gastos_seccion_builder_1.formatearDinero)(suma.totalBsGastos)}</td>
-          <td class="num">$ ${(0, gastos_seccion_builder_1.formatearDinero)(suma.totalUsdGastos)}</td>
-          <td class="num">$ ${(0, gastos_seccion_builder_1.formatearDinero)(suma.pagoViajesUsd)}</td>
-          <td class="num">$ ${(0, gastos_seccion_builder_1.formatearDinero)(suma.totalMenosGastos)}</td>
-        </tr>`
-        : '';
-    const vacio = filas.length
+    const vacio = grupos.length
         ? ''
-        : `<tr><td colspan="13" class="vacio">Sin servicios en este intervalo.</td></tr>`;
-    const resumen = [
-        ['SERVICIOS REALIZADOS', String(filas.length)],
-        ['LITROS', (0, gastos_seccion_builder_1.formatearDinero)(suma.litros)],
-        ['PAGO CONTRATADO $', `$ ${(0, gastos_seccion_builder_1.formatearDinero)(suma.pagoContratadoUsd)}`],
-        ['PAGO CHOFER Bs', `Bs ${(0, gastos_seccion_builder_1.formatearDinero)(suma.pagoChoferBs)}`],
-        ['GASTO COMBUSTIBLE Bs', `Bs ${(0, gastos_seccion_builder_1.formatearDinero)(suma.gastoCombustibleBs)}`],
-        ['PEAJES Bs', `Bs ${(0, gastos_seccion_builder_1.formatearDinero)(suma.peajesBs)}`],
-        ['TOTAL BS GASTOS', `Bs ${(0, gastos_seccion_builder_1.formatearDinero)(suma.totalBsGastos)}`],
-        ['TOTAL $ GASTOS', `$ ${(0, gastos_seccion_builder_1.formatearDinero)(suma.totalUsdGastos)}`],
-        ['PAGO VIAJES $', `$ ${(0, gastos_seccion_builder_1.formatearDinero)(suma.pagoViajesUsd)}`],
-        ['TOTAL MENOS GASTOS $', `$ ${(0, gastos_seccion_builder_1.formatearDinero)(suma.totalMenosGastos)}`],
-    ];
-    const filasResumen = resumen
-        .map(([etiqueta, valor], i) => `<tr class="${i % 2 ? 'par' : ''}"><td>${(0, gastos_seccion_builder_1.escapar)(etiqueta)}</td><td class="num">${(0, gastos_seccion_builder_1.escapar)(valor)}</td></tr>`)
-        .join('');
+        : `<tr><td colspan="10" class="vacio">Sin servicios en este intervalo.</td></tr>`;
     return `
       <!DOCTYPE html>
       <html lang="es">
@@ -119,7 +104,13 @@ function htmlServiciosEspeciales(params) {
             -webkit-print-color-adjust: exact;
           }
           .cab { text-align: center; margin-bottom: 10px; }
-          .logo { max-width: 200px; height: auto; margin-bottom: 6px; }
+          .logo { max-width: 200px; height: auto; margin-bottom: 0; }
+          .slogan {
+            font-size: 10px;
+            color: #111827;
+            font-weight: 500;
+            margin-bottom: 7px;
+          }
           h1 {
             font-size: 15px;
             font-weight: 800;
@@ -129,18 +120,6 @@ function htmlServiciosEspeciales(params) {
             text-transform: uppercase;
           }
           .rango { font-size: 16px; line-height: 1.2; color: #4b5563; margin: 0; }
-          .resumen { margin: 8px 0 10px; text-align: center; }
-          .dato {
-            display: inline-block;
-            border: 1px solid #2f6fed;
-            background: #eef3fb;
-            color: #26324a;
-            font-size: 11px;
-            font-weight: bold;
-            padding: 3px 8px;
-            margin: 0 3px;
-          }
-          .dato .k { color: #2f6fed; font-size: 9px; margin-right: 5px; }
           table {
             width: 100%;
             border-collapse: collapse;
@@ -164,40 +143,23 @@ function htmlServiciosEspeciales(params) {
           thead { display: table-header-group; }
           tbody tr { page-break-inside: avoid; }
           tbody tr.par td { background-color: #f4f6fa; }
-          tr.total td {
-            background-color: #26324a;
-            color: #ffffff;
-            font-weight: bold;
-          }
           td.vacio { text-align: center; color: #6b7280; font-style: italic; padding: 14px; }
-          .hoja-resumen { page-break-before: always; }
-          .hoja-resumen table { width: 60%; margin: 0 auto; }
-          .hoja-resumen th, .hoja-resumen td { font-size: 11pt; padding: 6px 8px; }
-          .hoja-resumen .dato { font-size: 12px; }
         </style>
       </head>
       <body>
         <div class="cab">
           ${logoUri ? `<img class="logo" src="${logoUri}" alt="Logo" />` : ''}
+          <div class="slogan">Sin pausa, sin excusas, sin limites</div>
           <h1>${(0, gastos_seccion_builder_1.escapar)(titulo)}</h1>
           <p class="rango">${(0, gastos_seccion_builder_1.escapar)(rango)}</p>
-        </div>
-
-        <div class="resumen">
-          <span class="dato"><span class="k">PERIODO</span>${(0, gastos_seccion_builder_1.escapar)(rango)}</span>
-          <span class="dato"><span class="k">REGISTROS</span>${filas.length}</span>
-          <span class="dato"><span class="k">TASA</span>${(0, gastos_seccion_builder_1.formatearDinero)(tasa)}</span>
         </div>
 
         <table>
           <thead>
             <tr>
-              <th>FECHA</th>
               <th>VEHÍCULO</th>
-              <th>CHOFER</th>
-              <th class="num">TASA</th>
               <th class="num">PAGO CONTRATADO $</th>
-              <th class="num">PAGO CHOFER Bs</th>
+              <th class="num">PAGO CHOFER NUESTRO Bs</th>
               <th class="num">LITROS</th>
               <th class="num">GASTO COMBUSTIBLE Bs</th>
               <th class="num">PEAJES Bs</th>
@@ -210,27 +172,8 @@ function htmlServiciosEspeciales(params) {
           <tbody>
             ${cuerpo}
             ${vacio}
-            ${total}
           </tbody>
         </table>
-
-        <div class="hoja-resumen">
-          <div class="cab">
-            ${logoUri ? `<img class="logo" src="${logoUri}" alt="Logo" />` : ''}
-            <h1>${(0, gastos_seccion_builder_1.escapar)(titulo)} · Resumen</h1>
-            <p class="rango">${(0, gastos_seccion_builder_1.escapar)(rango)}</p>
-          </div>
-          <div class="resumen">
-            <span class="dato"><span class="k">SERVICIOS</span>${filas.length}</span>
-            <span class="dato"><span class="k">TASA</span>${(0, gastos_seccion_builder_1.formatearDinero)(tasa)}</span>
-          </div>
-          <table>
-            <thead>
-              <tr><th>CONCEPTO</th><th class="num">TOTAL</th></tr>
-            </thead>
-            <tbody>${filasResumen}</tbody>
-          </table>
-        </div>
       </body>
       </html>
     `;

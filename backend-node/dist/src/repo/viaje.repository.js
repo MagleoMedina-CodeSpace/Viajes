@@ -63,6 +63,34 @@ let ViajeRepository = class ViajeRepository {
         }
         return qb.getMany();
     }
+    buscarPorTitulos(tituloIds, empresaId, vehiculoId, desde, hasta) {
+        if (tituloIds.length === 0)
+            return Promise.resolve([]);
+        const qb = this.repo
+            .createQueryBuilder('v')
+            .leftJoinAndSelect('v.chofer', 'chofer')
+            .leftJoinAndSelect('v.empresa', 'empresa')
+            .leftJoinAndSelect('v.vehiculo', 'vehiculo')
+            .leftJoinAndSelect('v.tituloViaje', 'tituloViaje')
+            .leftJoinAndSelect('v.puntoSalida', 'puntoSalida')
+            .leftJoinAndSelect('v.puntoLlegada', 'puntoLlegada')
+            .leftJoinAndSelect('v.gastos', 'gastos')
+            .where('v.titulo_viaje_id IN (:...tituloIds)', { tituloIds })
+            .orderBy('v.fechaInicio', 'DESC');
+        if (empresaId != null && Number.isFinite(empresaId) && empresaId > 0) {
+            qb.andWhere('empresa.id = :empresaId', { empresaId });
+        }
+        if (vehiculoId != null && Number.isFinite(vehiculoId) && vehiculoId > 0) {
+            qb.andWhere('vehiculo.id = :vehiculoId', { vehiculoId });
+        }
+        if (desde && hasta) {
+            qb.andWhere('v.fechaInicio BETWEEN :desde AND :hasta', {
+                desde: (0, dates_1.dateOnlyToMillis)(desde),
+                hasta: (0, dates_1.dateOnlyToMillis)(hasta),
+            });
+        }
+        return qb.getMany();
+    }
     buscarPorVehiculos(vehiculoIds, empresaId, desde, hasta) {
         if (vehiculoIds.length === 0)
             return Promise.resolve([]);

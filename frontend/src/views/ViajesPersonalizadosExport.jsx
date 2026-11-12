@@ -21,6 +21,8 @@ export default function ViajesPersonalizadosExport() {
   const [error, setError] = useState('')
   const [sinViajes, setSinViajes] = useState(false)
   const [faltaTitulo, setFaltaTitulo] = useState(false)
+  const [faltaFusion, setFaltaFusion] = useState(false)
+  const [fusion, setFusion] = useState([])
   const [pdfPrevia, setPdfPrevia] = useState('')
 
   useEffect(() => {
@@ -55,6 +57,39 @@ export default function ViajesPersonalizadosExport() {
       }
       params.set('color', color)
       setPdfPrevia(`/export/personalizados/${tipo}?${params.toString()}`)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  /**
+   * Fusión de 2+ títulos en un solo PDF: los registros se unen y las hojas de
+   * gasoil y resumen por tipo suman la unión.
+   */
+  async function descargarFusion(extras = {}) {
+    setError('')
+    setSinViajes(false)
+    if (fusion.length < 2) {
+      setFaltaFusion(true)
+      return
+    }
+    try {
+      const grupos = await Promise.all(fusion.map((id) => api.get(`/viajes?tituloViajeId=${id}`)))
+      if (grupos.every((lista) => lista.length === 0)) {
+        setSinViajes(true)
+        return
+      }
+      const params = new URLSearchParams({ tituloViajeIds: fusion.join(',') })
+      if (empresaId) params.set('empresaId', empresaId)
+      if (vehiculoId) params.set('vehiculoId', vehiculoId)
+      if (desde) params.set('desde', desde)
+      if (hasta) params.set('hasta', hasta)
+      if (extras.conMonto !== undefined) {
+        params.set('conMonto', extras.conMonto ? 'true' : 'false')
+      }
+      if (extras.sinChofer) params.set('sinChofer', 'true')
+      params.set('color', color)
+      setPdfPrevia(`/export/personalizados/fusion?${params.toString()}`)
     } catch (err) {
       setError(err.message)
     }
@@ -171,7 +206,64 @@ export default function ViajesPersonalizadosExport() {
             <FiFile aria-hidden="true" /> Reporte sin monto y sin chofer
           </button>
         </div>
+        <h3 className="subtitulo-bloque">Fusionar títulos (un solo PDF)</h3>
+        <p className="ayuda">
+          Elija 2 o más títulos: los registros se unen en una sola tabla con su columna TÍTULO, y
+          las hojas de gasoil y resumen por tipo de vehículo suman la unión. Usa los filtros y el
+          color de arriba. Mantenga Ctrl (o Cmd) para seleccionar varios.
+        </p>
+        <label>
+          Títulos a fusionar
+          <select
+            multiple
+            size={Math.min(6, Math.max(3, titulos.length))}
+            value={fusion.map(String)}
+            onChange={(e) =>
+              setFusion([...e.target.selectedOptions].map((o) => Number(o.value)))
+            }
+          >
+            {titulos.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="acciones">
+          <button
+            type="button"
+            className="btn primario"
+            onClick={() => descargarFusion({ conMonto: true })}
+          >
+            <FiFileText aria-hidden="true" /> Fusión con montos
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => descargarFusion({ conMonto: false })}
+          >
+            <FiFile aria-hidden="true" /> Fusión sin montos
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => descargarFusion({ conMonto: false, sinChofer: true })}
+          >
+            <FiFile aria-hidden="true" /> Fusión sin monto y sin chofer
+          </button>
+        </div>
       </section>
+
+      {faltaFusion && (
+        <Modal titulo="Faltan títulos" onClose={() => setFaltaFusion(false)}>
+          <p>Seleccione al menos 2 títulos de viaje personalizado para fusionar el reporte.</p>
+          <div className="acciones">
+            <button type="button" className="btn primario" onClick={() => setFaltaFusion(false)}>
+              <FiCheck aria-hidden="true" /> Aceptar
+            </button>
+          </div>
+        </Modal>
+      )}
 
       {faltaTitulo && (
         <Modal titulo="Falta el título" onClose={() => setFaltaTitulo(false)}>

@@ -258,13 +258,19 @@ let ReporteEmpresaService = class ReporteEmpresaService {
         this.stockGasoil = stockGasoil;
     }
     async generarPdf(params) {
-        const { empresaId, vehiculoId = null, desde, hasta, direccion: direccionParam, conMonto = true, sinChofer = false, color, tituloViajeId = null, soloPrivados = false } = params;
+        const { empresaId, vehiculoId = null, desde, hasta, direccion: direccionParam, conMonto = true, sinChofer = false, color, tituloViajeIds = null, soloPrivados = false } = params;
         const empresa = Number.isFinite(empresaId) && empresaId > 0
             ? await this.empresaRepo.findById(empresaId)
             : null;
-        const titulo = tituloViajeId != null ? await this.tituloRepo.findById(tituloViajeId) : null;
-        const nombreEmpresa = titulo?.nombre ?? empresa?.nombre ?? 'TODAS LAS EMPRESAS';
-        const direccionEmpresa = titulo
+        const idsTitulos = (tituloViajeIds ?? []).filter((id) => Number.isFinite(id) && id > 0);
+        const titulos = idsTitulos.length
+            ? (await Promise.all(idsTitulos.map((id) => this.tituloRepo.findById(id)))).filter((t) => t != null)
+            : [];
+        const nombresTitulos = titulos.map((t) => t.nombre);
+        const nombreEmpresa = nombresTitulos.length
+            ? nombresTitulos.join(' + ')
+            : empresa?.nombre ?? 'TODAS LAS EMPRESAS';
+        const direccionEmpresa = idsTitulos.length
             ? (empresa?.direccion?.trim() || direccionParam || '')
             : (empresa?.direccion?.trim() ||
                 direccionParam ||
@@ -277,7 +283,9 @@ let ReporteEmpresaService = class ReporteEmpresaService {
             viajes = (0, dates_1.ordenarPorFechaAscendente)(await this.viajeRepo.buscarPorVehiculos(vehiculosPrivados, empresaId, desde, hasta));
         }
         else {
-            viajes = (0, dates_1.ordenarPorFechaAscendente)(await this.consultar(empresaId, vehiculoId, desde, hasta, tituloViajeId));
+            viajes = (0, dates_1.ordenarPorFechaAscendente)(idsTitulos.length
+                ? await this.viajeRepo.buscarPorTitulos(idsTitulos, empresaId, vehiculoId, desde, hasta)
+                : await this.consultar(empresaId, vehiculoId, desde, hasta));
         }
         const logoUri = this.obtenerLogoDataUri();
         const cabeceraHtml = `
@@ -293,10 +301,11 @@ let ReporteEmpresaService = class ReporteEmpresaService {
             const resumenGasoil = await this.stockGasoil.resumenPorVehiculos(vehiculosPrivados, empresaId, desde, hasta);
             gasoilHtml = (0, export_service_1.htmlResumenGasoil)(resumenGasoil, cabeceraHtml, 'vehículos privados');
         }
-        else if (titulo != null && tituloViajeId != null) {
-            const resumenGasoil = await this.stockGasoil.resumenPorTitulo(tituloViajeId);
-            gasoilHtml = (0, export_service_1.htmlResumenGasoil)(resumenGasoil, cabeceraHtml, titulo.nombre);
+        else if (idsTitulos.length) {
+            const resumenGasoil = await this.stockGasoil.resumenPorTitulo(idsTitulos);
+            gasoilHtml = (0, export_service_1.htmlResumenGasoil)(resumenGasoil, cabeceraHtml, nombresTitulos.join(' + '));
         }
+        const conTitulo = idsTitulos.length > 1;
         const filas = viajes.map((v) => {
             const celdas = [
                 this.fechaCorta(v.fechaInicio),
@@ -307,6 +316,8 @@ let ReporteEmpresaService = class ReporteEmpresaService {
                 v.puntoLlegada?.nombre?.trim() || '—',
                 v.carga?.trim() || '—',
             ];
+            if (conTitulo)
+                celdas.push(v.tituloViaje?.nombre?.trim() || '—');
             if (conMonto)
                 celdas.push(this.dinero(v.montoViaje ?? 0));
             return celdas;
@@ -314,6 +325,8 @@ let ReporteEmpresaService = class ReporteEmpresaService {
         let columnas = conMonto
             ? ['FECHA', 'VEHICULO', 'CHOFER', 'RECORRIDO', 'DESDE', 'HASTA', 'CARGA', 'MONTO ($)']
             : ['FECHA', 'VEHICULO', 'CHOFER', 'RECORRIDO', 'DESDE', 'HASTA', 'CARGA'];
+        if (conTitulo)
+            columnas.splice(7, 0, 'TÍTULO');
         if (sinChofer) {
             columnas = columnas.filter((_, i) => i !== 2);
             filas.forEach((celdas, i) => {
@@ -348,9 +361,9 @@ let ReporteEmpresaService = class ReporteEmpresaService {
             await browser.close();
         }
     }
-    consultar(empresaId, vehiculoId, desde, hasta, tituloViajeId) {
+    consultar(empresaId, vehiculoId, desde, hasta) {
         const conEmpresa = Number.isFinite(empresaId) && empresaId > 0;
-        return this.viajeRepo.buscar(conEmpresa ? empresaId : null, vehiculoId ?? null, desde, hasta, tituloViajeId ?? null);
+        return this.viajeRepo.buscar(conEmpresa ? empresaId : null, vehiculoId ?? null, desde, hasta);
     }
     fechaCorta(fecha) {
         if (!fecha)

@@ -20,8 +20,8 @@ export interface ParametrosReporte {
   conMonto?: boolean; // Segundo formato: sin la columna MONTO
   sinChofer?: boolean; // Tercer formato: sin la columna CHOFER
   color?: string; // Color (#rrggbb) del nombre de la empresa en el encabezado
-  /** Viajes personalizados: filtra por título y usa el título como nombre. */
-  tituloViajeId?: number | null;
+  /** Viajes personalizados: filtra por títulos y usa sus nombres como encabezado. */
+  tituloViajeIds?: number[] | null;
   /** Reporte de vehículos cuya marca contiene «PRIVADO». */
   soloPrivados?: boolean;
 }
@@ -312,17 +312,25 @@ export class ReporteEmpresaService {
   ) {}
 
   async generarPdf(params: ParametrosReporte): Promise<Buffer> {
-    const { empresaId, vehiculoId = null, desde, hasta, direccion: direccionParam, conMonto = true, sinChofer = false, color, tituloViajeId = null, soloPrivados = false } = params;
+    const { empresaId, vehiculoId = null, desde, hasta, direccion: direccionParam, conMonto = true, sinChofer = false, color, tituloViajeIds = null, soloPrivados = false } = params;
 
-    // 1. Obtener la información de la empresa y, si es un viaje personalizado,
-    //    el título que reemplaza al nombre de la empresa.
+    // 1. Obtener la información de la empresa y, si son viajes personalizados,
+    //    los títulos que reemplazan al nombre de la empresa (uno o varios).
     const empresa = Number.isFinite(empresaId) && empresaId > 0
       ? await this.empresaRepo.findById(empresaId)
       : null;
-    const titulo = tituloViajeId != null ? await this.tituloRepo.findById(tituloViajeId) : null;
-    const nombreEmpresa = titulo?.nombre ?? empresa?.nombre ?? 'TODAS LAS EMPRESAS';
+    const idsTitulos = (tituloViajeIds ?? []).filter((id) => Number.isFinite(id) && id > 0);
+    const titulos = idsTitulos.length
+      ? (await Promise.all(idsTitulos.map((id) => this.tituloRepo.findById(id)))).filter(
+          (t): t is NonNullable<typeof t> => t != null,
+        )
+      : [];
+    const nombresTitulos = titulos.map((t) => t.nombre);
+    const nombreEmpresa = nombresTitulos.length
+      ? nombresTitulos.join(' + ')
+      : empresa?.nombre ?? 'TODAS LAS EMPRESAS';
     // Personalizado sin empresa filtrada: no se imprime dirección.
-    const direccionEmpresa = titulo
+    const direccionEmpresa = idsTitulos.length
       ? (empresa?.direccion?.trim() || direccionParam || '')
       : (empresa?.direccion?.trim() ||
         direccionParam ||
@@ -344,7 +352,9 @@ export class ReporteEmpresaService {
       );
     } else {
       viajes = ordenarPorFechaAscendente(
-        await this.consultar(empresaId, vehiculoId, desde, hasta, tituloViajeId),
+        idsTitulos.length
+          ? await this.viajeRepo.buscarPorTitulos(idsTitulos, empresaId, vehiculoId, desde, hasta)
+          : await this.consultar(empresaId, vehiculoId, desde, hasta),
       );
     }
 
@@ -371,11 +381,12 @@ export class ReporteEmpresaService {
         hasta,
       );
       gasoilHtml = htmlResumenGasoil(resumenGasoil, cabeceraHtml, 'vehículos privados');
-    } else if (titulo != null && tituloViajeId != null) {
-      const resumenGasoil = await this.stockGasoil.resumenPorTitulo(tituloViajeId);
-      gasoilHtml = htmlResumenGasoil(resumenGasoil, cabeceraHtml, titulo.nombre);
+    } else if (idsTitulos.length) {
+      const resumenGasoil = await this.stockGasoil.resumenPorTitulo(idsTitulos);
+      gasoilHtml = htmlResumenGasoil(resumenGasoil, cabeceraHtml, nombresTitulos.join(' + '));
     }
 
+    const conTitulo = idsTitulos.length > 1;
     const filas = viajes.map((v) => {
       const celdas = [
         this.fechaCorta(v.fechaInicio),
@@ -386,6 +397,9 @@ export class ReporteEmpresaService {
         v.puntoLlegada?.nombre?.trim() || '—',
         v.carga?.trim() || '—',
       ];
+      // Fusión de varios títulos: la tabla mezcla los registros, así que cada
+      // fila indica a qué título pertenece.
+      if (conTitulo) celdas.push(v.tituloViaje?.nombre?.trim() || '—');
       if (conMonto) celdas.push(this.dinero(v.montoViaje ?? 0));
       return celdas;
     });
@@ -393,6 +407,7 @@ export class ReporteEmpresaService {
     let columnas = conMonto
       ? ['FECHA', 'VEHICULO', 'CHOFER', 'RECORRIDO', 'DESDE', 'HASTA', 'CARGA', 'MONTO ($)']
       : ['FECHA', 'VEHICULO', 'CHOFER', 'RECORRIDO', 'DESDE', 'HASTA', 'CARGA'];
+    if (conTitulo) columnas.splice(7, 0, 'TÍTULO');
 
     // "Sin chofer": quita la columna CHOFER (indice 2) del encabezado y de cada fila.
     if (sinChofer) {
@@ -441,7 +456,6 @@ export class ReporteEmpresaService {
     vehiculoId?: number | null,
     desde?: string,
     hasta?: string,
-    tituloViajeId?: number | null,
   ): Promise<Viaje[]> {
     const conEmpresa = Number.isFinite(empresaId) && empresaId > 0;
     return this.viajeRepo.buscar(
@@ -449,7 +463,6 @@ export class ReporteEmpresaService {
       vehiculoId ?? null,
       desde,
       hasta,
-      tituloViajeId ?? null,
     );
   }
 

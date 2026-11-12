@@ -34,7 +34,8 @@ function sumarFilas(filas) {
   return suma
 }
 
-export default function ConsultarServicioEspecial() {
+export default function ConsultarServicioEspecial({ modo = 'consultar' }) {
+  const modificar = modo === 'modificar'
   const [titulos, setTitulos] = useState([])
   const [vehiculos, setVehiculos] = useState([])
   const [choferes, setChoferes] = useState([])
@@ -50,6 +51,12 @@ export default function ConsultarServicioEspecial() {
     api.get('/titulos-servicio').then(setTitulos).catch((e) => setError(e.message))
     api.get('/vehiculos').then(setVehiculos).catch((e) => setError(e.message))
     api.get('/choferes').then(setChoferes).catch((e) => setError(e.message))
+  }, [])
+
+  // Modo modificar: se listan todos los registros sin exigir un título.
+  useEffect(() => {
+    if (modificar) consultar()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   function cambiarFiltro(campo, valor) {
@@ -70,7 +77,7 @@ export default function ConsultarServicioEspecial() {
   async function consultar(e) {
     e?.preventDefault?.()
     setError('')
-    if (!filtros.tituloId) {
+    if (!modificar && !filtros.tituloId) {
       setError('Seleccione un título para consultar.')
       return
     }
@@ -130,7 +137,7 @@ export default function ConsultarServicioEspecial() {
                   onChange={(e) => cambiarFiltro('tituloId', e.target.value)}
                   required
                 >
-                  <option value="">Seleccione...</option>
+                  <option value="">{modificar ? 'Todos los títulos' : 'Seleccione...'}</option>
                   {titulos.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.nombre}
@@ -160,7 +167,7 @@ export default function ConsultarServicioEspecial() {
               <button type="submit" className="btn primario">
                 <FiSearch aria-hidden="true" /> Consultar
               </button>
-              {filas && filas.length > 0 && (
+              {!modificar && filas && filas.length > 0 && (
                 <button
                   type="button"
                   className="btn"
@@ -177,7 +184,7 @@ export default function ConsultarServicioEspecial() {
 
       {filas && (
         <section className="tarjeta ancho-completo">
-          <h2>Servicios especiales</h2>
+          <h2>{modificar ? 'Editar o eliminar servicios' : 'Servicios especiales'}</h2>
           {filas.length === 0 ? (
             <p className="vacio">Sin servicios en este intervalo.</p>
           ) : (

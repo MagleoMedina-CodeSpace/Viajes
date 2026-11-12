@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 const harness_1 = require("../harness");
+const servicios_especiales_builder_1 = require("../../src/service/servicios-especiales.builder");
 const request = require('supertest');
 const pdfParse = require('pdf-parse');
 async function descargar(app, ruta) {
@@ -109,16 +110,51 @@ describe('Servicios especiales', () => {
             .send({ fecha: '2026-06-10' })
             .expect(400);
     });
-    it('PDF: título como cabecera, totales y hoja de resumen', async () => {
+    it('PDF: título como cabecera y tabla agrupada por vehículo', async () => {
         const r = await descargar(app, `/api/export/servicios-especiales?tituloId=${idTitulo}&desde=2026-06-01&hasta=2026-06-30`);
         expect(r.status).toBe(200);
         const texto = await textoPdf(r.buffer);
         expect(texto).toContain('SERVICIO JUNIO');
-        expect(texto).toContain('RESUMEN');
-        expect(texto).toContain('SERVICIOS REALIZADOS');
         expect(texto).toContain('TOTAL MENOS GASTOS');
+        expect(texto).not.toContain('SERVICIOS REALIZADOS');
+        expect(texto).not.toContain('RESUMEN');
         expect(texto).toContain('1.000,00');
-        expect(texto).toContain('180,00');
+        expect(texto).toContain('220,00');
+    });
+    it('agrupa por vehículo y convierte los Bs con la tasa de cada servicio', () => {
+        const grupos = (0, servicios_especiales_builder_1.agruparPorVehiculo)([
+            {
+                vehiculo: { marca: 'A', placa: 'X1' },
+                tasa: 100,
+                pagoChoferBs: 1000,
+                totalBsGastos: 1000,
+                pagoContratadoUsd: 50,
+                pagoViajesUsd: 100,
+            },
+            {
+                vehiculo: { marca: 'A', placa: 'X1' },
+                tasa: 50,
+                pagoChoferBs: 500,
+                totalBsGastos: 500,
+                pagoContratadoUsd: 25,
+                pagoViajesUsd: 50,
+            },
+            {
+                vehiculo: { marca: 'B', placa: 'X2' },
+                tasa: 200,
+                pagoChoferBs: 400,
+                totalBsGastos: 400,
+                pagoViajesUsd: 10,
+            },
+        ]);
+        expect(grupos).toHaveLength(2);
+        const a = grupos.find((g) => g.vehiculo === 'A (X1)');
+        expect(a?.totalBsGastos).toBe(1500);
+        expect(a?.totalUsdGastos).toBe(95);
+        expect(a?.totalMenosGastos).toBe(55);
+        const b = grupos.find((g) => g.vehiculo === 'B (X2)');
+        expect(b?.totalUsdGastos).toBe(2);
+        expect(b?.totalMenosGastos).toBe(8);
     });
     it('elimina el servicio', async () => {
         const lista = await request(server())

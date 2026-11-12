@@ -3,11 +3,12 @@ import { FiEdit2, FiTrash2, FiX, FiCheck } from 'react-icons/fi'
 import { api, money, fecha } from '../api/client.js'
 import Modal from '../components/Modal.jsx'
 import Confirmar from '../components/Confirmar.jsx'
+import CrearViaje from './CrearViaje.jsx'
 
 /** Filas por bloque de la tabla: más de esto y la interfaz deja de responder. */
 const POR_PAGINA = 200
 
-export default function Viajes({ onEditar }) {
+export default function Viajes() {
   const [lista, setLista] = useState([])
   const [empresas, setEmpresas] = useState([])
   const [empresaId, setEmpresaId] = useState('')
@@ -18,6 +19,8 @@ export default function Viajes({ onEditar }) {
   const [desglose, setDesglose] = useState(null)
   const [sinViajes, setSinViajes] = useState(false)
   const [porEliminar, setPorEliminar] = useState(null)
+  // Viaje que se edita en un modal, sin salir de la vista de viajes.
+  const [editando, setEditando] = useState(null)
   // Con miles de viajes la tabla entera deja la interfaz sin respuesta: se
   // pintan bloques de POR_PAGINA filas y se pagina.
   const [pagina, setPagina] = useState(0)
@@ -65,6 +68,12 @@ export default function Viajes({ onEditar }) {
     } catch (err) {
       setError(err.message)
     }
+  }
+
+  /** Cierra el modal de edición y recarga lista y totales. */
+  function cerrarEdicion() {
+    setEditando(null)
+    cargar().catch((e) => setError(e.message))
   }
 
   const totalBs = lista.reduce((suma, v) => suma + (Number(v.totalBs) || 0), 0)
@@ -184,7 +193,7 @@ export default function Viajes({ onEditar }) {
                 {filas.map((viaje) => (
                   <tr key={viaje.id}>
                     <td className="centro">
-                      <button type="button" className="btn-pequeno" onClick={() => onEditar(viaje)}>
+                      <button type="button" className="btn-pequeno" onClick={() => setEditando(viaje)}>
                         <FiEdit2 aria-hidden="true" /> Editar
                       </button>
                       <button
@@ -310,6 +319,10 @@ export default function Viajes({ onEditar }) {
           onConfirmar={eliminar}
           onCancelar={() => setPorEliminar(null)}
         />
+      )}
+
+      {editando && (
+        <CrearViaje key={editando.id} viaje={editando} enModal onGuardado={cerrarEdicion} />
       )}
     </div>
   )

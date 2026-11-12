@@ -3,6 +3,7 @@ import { FiPlus, FiX, FiSave, FiCheck } from 'react-icons/fi'
 import { api, hoy, money, fecha } from '../api/client.js'
 import { red2 } from '../api/gastos.js'
 import ChipsInput from '../components/ChipsInput.jsx'
+import Confirmar from '../components/Confirmar.jsx'
 import Modal from '../components/Modal.jsx'
 import { useFocoFormulario } from '../utils/enter-navega.js'
 
@@ -80,8 +81,11 @@ function numero(valor) {
   return Number.isFinite(n) ? n : 0
 }
 
-export default function CrearViaje({ viaje, onGuardado, personalizado = false }) {
+export default function CrearViaje({ viaje, onGuardado, personalizado = false, enModal = false }) {
   const [form, setForm] = useState(() => (viaje ? desdeViaje(viaje) : { ...VACIO }))
+  // Copia del estado inicial para saber si hay cambios sin guardar.
+  const [inicial] = useState(form)
+  const [descartar, setDescartar] = useState(false)
   const [choferes, setChoferes] = useState([])
   const [empresas, setEmpresas] = useState([])
   const [puntos, setPuntos] = useState([])
@@ -180,6 +184,19 @@ export default function CrearViaje({ viaje, onGuardado, personalizado = false })
   const totalBs = montoBs - (gastosBs + gastosVarios)
   const totalUsd = tasa > 0 ? totalBs / tasa : 0
 
+  const sucio =
+    JSON.stringify(form) !== JSON.stringify(inicial) ||
+    finManual !== Boolean(viaje && viaje.fechaFin !== viaje.fechaInicio)
+
+  /** Cierra la edición: pide confirmación si hay cambios sin guardar. */
+  function intentarCerrar() {
+    if (sucio) {
+      setDescartar(true)
+      return
+    }
+    onGuardado?.()
+  }
+
   const choferElegido = choferes.find((c) => String(c.id) === form.choferId)
   const empresaElegida = empresas.find((e) => String(e.id) === form.empresaId)
 
@@ -274,6 +291,11 @@ export default function CrearViaje({ viaje, onGuardado, personalizado = false })
     try {
       if (viaje) {
         await api.put(`/viajes/${viaje.id}`, payload)
+        if (enModal) {
+          setStockTick((t) => t + 1)
+          onGuardado?.()
+          return
+        }
         setAviso('Viaje actualizado.')
         setGuardado('Viaje actualizado')
       } else {
@@ -294,7 +316,7 @@ export default function CrearViaje({ viaje, onGuardado, personalizado = false })
 
   function cancelar() {
     if (viaje) {
-      onGuardado?.()
+      intentarCerrar()
       return
     }
     limpiarFormulario()
@@ -304,7 +326,7 @@ export default function CrearViaje({ viaje, onGuardado, personalizado = false })
     !cargando &&
     (choferes.length === 0 || empresas.length === 0 || (personalizado && titulos.length === 0))
   ) {
-    let falta = ''
+    let falta
     if (choferes.length === 0 && empresas.length === 0) falta = 'choferes y empresas'
     else if (choferes.length === 0) falta = 'choferes'
     else if (empresas.length === 0) falta = 'empresas'
@@ -325,16 +347,18 @@ export default function CrearViaje({ viaje, onGuardado, personalizado = false })
     )
   }
 
-  return (
-    <div className="vista">
-      <header className="vista-cab">
-        <div>
-          <h1>
-            {viaje ? 'Editar viaje' : personalizado ? 'Crear viajes personalizados' : 'Crear viajes'}
-          </h1>
-          <p className="sub">Complete los datos. Totales calculados automáticamente.</p>
-        </div>
-      </header>
+  const cuerpo = (
+    <>
+      {!enModal && (
+        <header className="vista-cab">
+          <div>
+            <h1>
+              {viaje ? 'Editar viaje' : personalizado ? 'Crear viajes personalizados' : 'Crear viajes'}
+            </h1>
+            <p className="sub">Complete los datos. Totales calculados automáticamente.</p>
+          </div>
+        </header>
+      )}
 
       <form ref={formRef} onSubmit={enviar} className="form viaje">
         <section className="tarjeta">
@@ -688,7 +712,7 @@ export default function CrearViaje({ viaje, onGuardado, personalizado = false })
                 {viaje ? 'Guardar cambios' : 'Registrar viaje'}
               </button>
               <button type="button" className="btn" onClick={cancelar}>
-                <FiX aria-hidden="true" /> Limpiar
+                <FiX aria-hidden="true" /> {viaje ? 'Cancelar' : 'Limpiar'}
               </button>
             </div>
             {error && <p className="error">{error}</p>}
@@ -741,6 +765,26 @@ export default function CrearViaje({ viaje, onGuardado, personalizado = false })
           </div>
         </Modal>
       )}
-    </div>
+    </>
   )
+
+  if (enModal) {
+    return (
+      <Modal titulo="Editar viaje" ancho="amplio" onClose={intentarCerrar}>
+        {cuerpo}
+        {descartar && (
+          <Confirmar
+            titulo="Descartar cambios"
+            mensaje="¿Cerrar sin guardar los cambios de este viaje?"
+            etiqueta="Descartar"
+            peligro
+            onConfirmar={() => onGuardado?.()}
+            onCancelar={() => setDescartar(false)}
+          />
+        )}
+      </Modal>
+    )
+  }
+
+  return <div className="vista">{cuerpo}</div>
 }

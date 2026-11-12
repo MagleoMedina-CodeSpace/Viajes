@@ -169,10 +169,60 @@ export class ExportController {
       conMonto: conMonto !== 'false',
       sinChofer: sinChofer === 'true',
       color: colorDe(color, '#26324a'),
-      tituloViajeId: idTitulo,
+      tituloViajeIds: [idTitulo],
     });
     const base = await this.nombre(idEmpresa > 0 ? idEmpresa : null, 'reporte', desde, hasta);
     const nombre = `${base}_${slug(titulo.nombre)}`;
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombre}.pdf"`);
+    res.setHeader('Content-Length', String(buffer.length));
+    res.end(buffer);
+  }
+
+  /**
+   * Fusión de 2+ títulos personalizados en un solo PDF: la tabla mezcla los
+   * registros, el gasoil y el resumen por tipo suman la unión.
+   */
+  @Get('personalizados/fusion')
+  async fusionPersonalizados(
+    @Res() res: Response,
+    @Query('tituloViajeIds') tituloViajeIds?: string,
+    @Query('empresaId') empresaId?: string,
+    @Query('vehiculoId') vehiculoId?: string,
+    @Query('desde') desde?: string,
+    @Query('hasta') hasta?: string,
+    @Query('conMonto') conMonto?: string,
+    @Query('sinChofer') sinChofer?: string,
+    @Query('color') color?: string,
+  ) {
+    const ids = (tituloViajeIds ?? '')
+      .split(',')
+      .map((valor) => Number(valor.trim()))
+      .filter((id) => Number.isFinite(id) && id > 0);
+    if (ids.length < 2) {
+      throw new ApiException(400, 'Seleccione al menos 2 títulos para fusionar el reporte');
+    }
+    for (const id of ids) {
+      if (!(await this.tituloViajeRepo.findById(id))) {
+        throw new ApiException(404, `Título de viaje personalizado no encontrado: ${id}`);
+      }
+    }
+
+    const idEmpresa = empresaId ? Number(empresaId) : 0;
+    const buffer = await this.reporteServicio.generarPdf({
+      empresaId: idEmpresa,
+      vehiculoId: vehiculoId ? Number(vehiculoId) : null,
+      desde,
+      hasta,
+      conMonto: conMonto !== 'false',
+      sinChofer: sinChofer === 'true',
+      color: colorDe(color, '#26324a'),
+      tituloViajeIds: ids,
+    });
+
+    const d = fechaArchivo(desde, 'inicio');
+    const h = fechaArchivo(hasta, 'hoy');
+    const nombre = `reporte_personalizados_fusion_${d}_${h}`;
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombre}.pdf"`);
     res.setHeader('Content-Length', String(buffer.length));

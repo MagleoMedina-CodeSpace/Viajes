@@ -15,7 +15,6 @@ const chromium_1 = require("../common/chromium");
 const fs_1 = require("fs");
 const path_1 = require("path");
 const servicio_especial_repository_1 = require("../repo/servicio-especial.repository");
-const tasa_repository_1 = require("../repo/tasa.repository");
 const titulo_servicio_repository_1 = require("../repo/titulo-servicio.repository");
 const serialize_1 = require("../common/serialize");
 const gastos_seccion_builder_1 = require("./gastos-seccion.builder");
@@ -24,11 +23,9 @@ const api_exception_1 = require("../web/api-exception");
 let ServiciosEspecialesService = class ServiciosEspecialesService {
     repo;
     titulos;
-    tasaRepo;
-    constructor(repo, titulos, tasaRepo) {
+    constructor(repo, titulos) {
         this.repo = repo;
         this.titulos = titulos;
-        this.tasaRepo = tasaRepo;
     }
     async crearPdf(tituloId, desde, hasta, color = '#26324a') {
         if (!Number.isFinite(tituloId) || tituloId <= 0) {
@@ -38,12 +35,10 @@ let ServiciosEspecialesService = class ServiciosEspecialesService {
         if (!titulo)
             throw new api_exception_1.ApiException(404, 'Título de servicio especial no encontrado');
         const servicios = await this.repo.buscar(tituloId, desde, hasta);
-        const ultimaTasa = await this.tasaRepo.findTopByOrderByIdDesc();
         const html = (0, servicios_especiales_builder_1.htmlServiciosEspeciales)({
             titulo: titulo.nombre,
             rango: (0, gastos_seccion_builder_1.rangoFechas)(desde, hasta),
             filas: servicios.map(serialize_1.servicioEspecialJson),
-            tasa: Number(ultimaTasa?.valor ?? 0),
             color,
             logoUri: this.logoDataUri(),
         });
@@ -70,7 +65,6 @@ exports.ServiciosEspecialesService = ServiciosEspecialesService;
 exports.ServiciosEspecialesService = ServiciosEspecialesService = __decorate([
     (0, common_1.Injectable)(),
     __metadata("design:paramtypes", [servicio_especial_repository_1.ServicioEspecialRepository,
-        titulo_servicio_repository_1.TituloServicioRepository,
-        tasa_repository_1.TasaRepository])
+        titulo_servicio_repository_1.TituloServicioRepository])
 ], ServiciosEspecialesService);
 //# sourceMappingURL=servicios-especiales.service.js.map

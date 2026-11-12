@@ -22,7 +22,6 @@ import './App.css'
 function App() {
   const [vista, setVista] = useState('choferes')
   const [tasaAbierta, setTasaAbierta] = useState(false)
-  const [viajeEditando, setViajeEditando] = useState(null)
   // Cambia al terminar un pull de Turso: remonta la vista activa para que
   // vuelva a leer los datos del backend.
   const [recarga, setRecarga] = useState(0)
@@ -30,17 +29,7 @@ function App() {
   // Enter pasa al siguiente campo y Ctrl+Enter envía el formulario.
   useEffect(() => instalarEnterNavega(), [])
 
-  function editarViaje(viaje) {
-    setViajeEditando(viaje)
-    setVista('crear')
-  }
-
-  function viajeListo() {
-    setViajeEditando(null)
-  }
-
   function navegar(id) {
-    if (id !== 'crear') setViajeEditando(null)
     setVista(id)
   }
 
@@ -63,11 +52,9 @@ function App() {
           {vista === 'vehiculos' && <Vehiculos />}
           {vista === 'puntos' && <Puntos />}
           {vista === 'empresas' && <Empresas />}
-          {vista === 'crear' && (
-            <CrearViaje key={viajeEditando?.id ?? 'nuevo'} viaje={viajeEditando} onGuardado={viajeListo} />
-          )}
+          {vista === 'crear' && <CrearViaje />}
           {vista === 'crear-personalizado' && <CrearViajePersonalizado />}
-          {vista === 'viajes' && <Viajes onEditar={editarViaje} />}
+          {vista === 'viajes' && <Viajes />}
           {vista === 'exportar' && <Exportar />}
           {vista === 'recorridos' && <Recorridos />}
           {vista === 'gastos-varios' && <GastosVarios />}

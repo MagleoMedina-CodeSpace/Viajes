@@ -62,13 +62,16 @@ let StockGasoilService = class StockGasoilService {
             .getRawMany();
         return this.armarResumen(comprados, usados);
     }
-    async resumenPorTitulo(tituloId) {
+    async resumenPorTitulo(tituloIds) {
+        const idsTitulos = (Array.isArray(tituloIds) ? tituloIds : [tituloIds]).filter((id) => Number.isFinite(id) && id > 0);
+        if (idsTitulos.length === 0)
+            return this.armarResumen([], []);
         const usados = await this.viajes
             .createQueryBuilder('v')
             .select('v.vehiculo_id', 'vehiculoId')
             .addSelect('COALESCE(SUM(v.litros), 0)', 'litros')
             .addSelect('COALESCE(SUM(v.combustible), 0)', 'combustible')
-            .where('v.titulo_viaje_id = :tituloId', { tituloId })
+            .where('v.titulo_viaje_id IN (:...idsTitulos)', { idsTitulos })
             .groupBy('v.vehiculo_id')
             .getRawMany();
         const ids = usados.map((f) => (f.vehiculoId == null ? null : Number(f.vehiculoId)));

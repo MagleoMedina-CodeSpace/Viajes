@@ -201,5 +201,26 @@ describe('Viajes personalizados', () => {
             expect(texto).not.toContain('PERIODO');
         });
     });
+    describe('T5: fusión de varios títulos en un solo PDF', () => {
+        it('une los registros y suma el gasoil y el resumen por tipo', async () => {
+            const r = await descargar(app, `/api/export/personalizados/fusion?tituloViajeIds=${idObra},${idEncargo}&conMonto=true`);
+            expect(r.status).toBe(200);
+            expect(r.headers['content-disposition']).toContain('reporte_personalizados_fusion');
+            const texto = await textoPdf(r.buffer);
+            expect(texto).toMatch(/obra maroa \+ encargo cabelum/i);
+            expect(texto).toContain('TÍTULO');
+            expect(texto).toContain('CARGA-PERS');
+            expect(texto).toMatch(/resumen de gasoil/i);
+            expect(texto).toContain('A73AA5M');
+            expect(texto).toContain('A97CT2A');
+            expect(texto).toContain('Sin vehículo');
+            expect(texto).toMatch(/resumen por tipo de vehículo/i);
+        });
+        it('exige al menos 2 títulos y valida que existan', async () => {
+            expect((await descargar(app, '/api/export/personalizados/fusion')).status).toBe(400);
+            expect((await descargar(app, '/api/export/personalizados/fusion?tituloViajeIds=' + idObra)).status).toBe(400);
+            expect((await descargar(app, `/api/export/personalizados/fusion?tituloViajeIds=${idObra},99999`)).status).toBe(404);
+        });
+    });
 });
 //# sourceMappingURL=viajes-personalizados.spec.js.map
