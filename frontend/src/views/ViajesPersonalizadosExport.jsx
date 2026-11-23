@@ -208,27 +208,26 @@ export default function ViajesPersonalizadosExport() {
         </div>
         <h3 className="subtitulo-bloque">Fusionar títulos (un solo PDF)</h3>
         <p className="ayuda">
-          Elija 2 o más títulos: los registros se unen en una sola tabla con su columna TÍTULO, y
+          Marque 2 o más títulos: los registros se unen en una sola tabla con su columna TÍTULO, y
           las hojas de gasoil y resumen por tipo de vehículo suman la unión. Usa los filtros y el
-          color de arriba. Mantenga Ctrl (o Cmd) para seleccionar varios.
+          color de arriba.
         </p>
-        <label>
-          Títulos a fusionar
-          <select
-            multiple
-            size={Math.min(6, Math.max(3, titulos.length))}
-            value={fusion.map(String)}
-            onChange={(e) =>
-              setFusion([...e.target.selectedOptions].map((o) => Number(o.value)))
-            }
-          >
-            {titulos.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="chequeo-lista">
+          {titulos.map((t) => (
+            <label key={t.id} className="check">
+              <input
+                type="checkbox"
+                checked={fusion.includes(t.id)}
+                onChange={(e) =>
+                  setFusion((prev) =>
+                    e.target.checked ? [...prev, t.id] : prev.filter((id) => id !== t.id),
+                  )
+                }
+              />
+              {t.nombre}
+            </label>
+          ))}
+        </div>
         <div className="acciones">
           <button
             type="button"

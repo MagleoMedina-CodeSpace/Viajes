@@ -6,7 +6,7 @@ import { ServicioEspecialRepository } from '../repo/servicio-especial.repository
 import { TituloServicioRepository } from '../repo/titulo-servicio.repository';
 import { servicioEspecialJson } from '../common/serialize';
 import { rangoFechas } from './gastos-seccion.builder';
-import { htmlServiciosEspeciales } from './servicios-especiales.builder';
+import { htmlServiciosEspeciales, calcularTotales } from './servicios-especiales.builder';
 import { ApiException } from '../web/api-exception';
 
 @Injectable()
@@ -34,7 +34,7 @@ export class ServiciosEspecialesService {
     const html = htmlServiciosEspeciales({
       titulo: titulo.nombre,
       rango: rangoFechas(desde, hasta),
-      filas: servicios.map(servicioEspecialJson),
+      filas: servicios.map((s) => ({ ...servicioEspecialJson(s), ...calcularTotales(s) })),
       color,
       logoUri: this.logoDataUri(),
     });

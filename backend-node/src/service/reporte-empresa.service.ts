@@ -8,7 +8,7 @@ import { ViajeRepository } from '../repo/viaje.repository';
 import { VehiculoRepository } from '../repo/vehiculo.repository';
 import { Viaje } from '../domain/viaje.entity';
 import { formatearRangoFechas, ordenarPorFechaAscendente } from '../common/dates';
-import { htmlResumenGasoil, htmlResumenTipos } from './export.service';
+import { htmlResumenGasoil, htmlResumenTipos, htmlSumatoriaTipos } from './export.service';
 import { StockGasoilService } from './stock-gasoil.service';
 
 export interface ParametrosReporte {
@@ -24,6 +24,19 @@ export interface ParametrosReporte {
   tituloViajeIds?: number[] | null;
   /** Reporte de vehículos cuya marca contiene «PRIVADO». */
   soloPrivados?: boolean;
+}
+
+/** Datos de la sumatoria de una hoja (filtros + títulos personalizados). */
+export interface ParametrosSumatoria {
+  empresaId: number;
+  desde?: string; // YYYY-MM-DD (viajes normales)
+  hasta?: string; // YYYY-MM-DD (viajes normales)
+  tituloViajeIds: number[]; // 2+ títulos personalizados
+  desdeTitulos?: string; // YYYY-MM-DD (viajes personalizados)
+  hastaTitulos?: string; // YYYY-MM-DD (viajes personalizados)
+  /** Título del reporte impreso; vacío usa el texto de los filtros. */
+  titulo?: string;
+  color?: string;
 }
 
 /** Datos ya resueltos para armar el HTML del reporte (función pura). */
@@ -444,6 +457,52 @@ export class ReporteEmpresaService {
         preferCSSPageSize: true,
       });
 
+      return Buffer.from(pdfUint8);
+    } finally {
+      await browser.close();
+    }
+  }
+
+  /**
+   * Sumatoria en una sola hoja: resumen por tipo de vehículo de los viajes
+   * filtrados (empresa/fechas) unido a los de 2+ títulos personalizados.
+   */
+  async generarPdfSumatoria(params: ParametrosSumatoria): Promise<Buffer> {
+    const {
+      empresaId,
+      desde,
+      hasta,
+      tituloViajeIds,
+      desdeTitulos,
+      hastaTitulos,
+      titulo,
+      color = '#26324a',
+    } = params;
+
+    const conEmpresa = Number.isFinite(empresaId) && empresaId > 0;
+    const [empresa, normales, personalizados, titulos] = await Promise.all([
+      conEmpresa ? this.empresaRepo.findById(empresaId) : Promise.resolve(null),
+      this.consultar(conEmpresa ? empresaId : 0, null, desde, hasta),
+      this.viajeRepo.buscarPorTitulos(tituloViajeIds, null, null, desdeTitulos, hastaTitulos),
+      Promise.all(tituloViajeIds.map((id) => this.tituloRepo.findById(id))),
+    ]);
+    const nombres = titulos
+      .filter((t): t is NonNullable<typeof t> => t != null)
+      .map((t) => t.nombre);
+
+    const html = htmlSumatoriaTipos([...normales, ...personalizados], {
+      normales: `VIAJES: ${empresa?.nombre ?? 'TODAS LAS EMPRESAS'} · ${formatearRangoFechas(desde, hasta)}`,
+      titulos: `TÍTULOS: ${nombres.join(' + ')} · ${formatearRangoFechas(desdeTitulos, hastaTitulos)}`,
+      titulo,
+      color,
+      logoUri: this.obtenerLogoDataUri(),
+    });
+
+    const browser = await lanzarChrome();
+    try {
+      const page = await browser.newPage();
+      await page.setContent(html, { waitUntil: 'load' });
+      const pdfUint8 = await page.pdf({ printBackground: true, preferCSSPageSize: true });
       return Buffer.from(pdfUint8);
     } finally {
       await browser.close();

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { FiPlus } from 'react-icons/fi'
+import { FiPlus, FiEdit2, FiCheck, FiX } from 'react-icons/fi'
 import { api, fecha, money } from '../api/client.js'
 import { nombreVehiculo, servicioPayload, servicioVacio } from '../api/servicios.js'
 import ServicioEspecialForm from './ServicioEspecialForm.jsx'
@@ -10,6 +10,8 @@ export default function RegistrarServicioEspecial() {
   const [vehiculos, setVehiculos] = useState([])
   const [choferes, setChoferes] = useState([])
   const [nuevoTitulo, setNuevoTitulo] = useState('')
+  const [editandoTitulo, setEditandoTitulo] = useState(null)
+  const [nombreTitulo, setNombreTitulo] = useState('')
   const [form, setForm] = useState(() => servicioVacio())
   const [tasaActual, setTasaActual] = useState('')
   const [registros, setRegistros] = useState([])
@@ -58,6 +60,22 @@ export default function RegistrarServicioEspecial() {
     }
   }
 
+  async function guardarTitulo(e) {
+    e.preventDefault()
+    setError('')
+    setAviso('')
+    try {
+      await api.put(`/titulos-servicio/${editandoTitulo}`, { nombre: nombreTitulo })
+      setAviso('Título de servicio actualizado.')
+      setEditandoTitulo(null)
+      setNombreTitulo('')
+      await cargarTitulos()
+      await cargarRegistros()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
   async function guardar(e) {
     e.preventDefault()
     setError('')
@@ -98,11 +116,51 @@ export default function RegistrarServicioEspecial() {
           <p className="vacio">Sin títulos todavía.</p>
         ) : (
           <ul className="chips-lista">
-            {titulos.map((t) => (
-              <li key={t.id} className="chip">
-                {t.nombre}
-              </li>
-            ))}
+            {titulos.map((t) =>
+              editandoTitulo === t.id ? (
+                <li key={t.id} className="chip chip-edicion">
+                  <input
+                    type="text"
+                    value={nombreTitulo}
+                    onChange={(e) => setNombreTitulo(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') guardarTitulo(e)
+                      if (e.key === 'Escape') setEditandoTitulo(null)
+                    }}
+                    aria-label={`Nuevo nombre para ${t.nombre}`}
+                    autoFocus
+                  />
+                  <button type="button" title="Guardar" onClick={guardarTitulo}>
+                    <FiCheck aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    title="Cancelar"
+                    onClick={() => {
+                      setEditandoTitulo(null)
+                      setNombreTitulo('')
+                    }}
+                  >
+                    <FiX aria-hidden="true" />
+                  </button>
+                </li>
+              ) : (
+                <li key={t.id} className="chip">
+                  {t.nombre}
+                  <button
+                    type="button"
+                    title={`Modificar título ${t.nombre}`}
+                    aria-label={`Modificar título ${t.nombre}`}
+                    onClick={() => {
+                      setEditandoTitulo(t.id)
+                      setNombreTitulo(t.nombre)
+                    }}
+                  >
+                    <FiEdit2 aria-hidden="true" />
+                  </button>
+                </li>
+              ),
+            )}
           </ul>
         )}
       </section>

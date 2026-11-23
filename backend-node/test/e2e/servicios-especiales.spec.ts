@@ -81,10 +81,10 @@ describe('Servicios especiales', () => {
       .send(servicioBase(idTitulo))
       .expect(200);
 
-    // Bs gastos = 3000 + 1000 + 500; $ gastos = 4500 / 100; menos gastos = 200 - 45.
+    // Bs gastos = 3000 + 1000 + 500; $ gastos = 200 + 4500 / 100; menos = 180 - 245.
     expect(creado.body.totalBsGastos).toBe(4500);
-    expect(creado.body.totalUsdGastos).toBe(45);
-    expect(creado.body.totalMenosGastos).toBe(155);
+    expect(creado.body.totalUsdGastos).toBe(245);
+    expect(creado.body.totalMenosGastos).toBe(-65);
 
     const lista = await request(server())
       .get(`/api/servicios-especiales?tituloId=${idTitulo}`)
@@ -110,8 +110,8 @@ describe('Servicios especiales', () => {
       .send(servicioBase(idTitulo, { tasa: 50, pagoChoferBs: 1000, gastoCombustibleBs: 0, peajesBs: 0 }))
       .expect(200);
     expect(editado.body.totalBsGastos).toBe(1000);
-    expect(editado.body.totalUsdGastos).toBe(20);
-    expect(editado.body.totalMenosGastos).toBe(180);
+    expect(editado.body.totalUsdGastos).toBe(220);
+    expect(editado.body.totalMenosGastos).toBe(-40);
 
     await request(server())
       .post('/api/servicios-especiales')
@@ -127,7 +127,7 @@ describe('Servicios especiales', () => {
       .expect(400);
   });
 
-  it('PDF: título como cabecera y tabla agrupada por vehículo', async () => {
+  it('PDF: detalle de servicios y hoja final resumen por vehículo', async () => {
     const r = await descargar(
       app,
       `/api/export/servicios-especiales?tituloId=${idTitulo}&desde=2026-06-01&hasta=2026-06-30`,
@@ -137,7 +137,14 @@ describe('Servicios especiales', () => {
     expect(texto).toContain('SERVICIO JUNIO');
     expect(texto).toContain('TOTAL MENOS GASTOS');
     expect(texto).not.toContain('SERVICIOS REALIZADOS');
-    expect(texto).not.toContain('RESUMEN');
+    // Primera hoja: detalle con fecha, vehículo, chofer y tasa.
+    expect(texto).toContain('10/06/2026');
+    expect(texto).toContain('CHOFER');
+    expect(texto).toContain('TASA');
+    // Hoja final: resumen agrupado por vehículo con total general.
+    expect(texto).toContain('RESUMEN POR VEHÍCULO');
+    expect(texto).toContain('CANTIDAD DE VIAJES');
+    expect(texto).toMatch(/TOTAL\s+GENERAL/);
     // Registro tras la edición: Bs gastos 1.000,00; $ gastos = 200 + 1.000/50.
     expect(texto).toContain('1.000,00');
     expect(texto).toContain('220,00');
@@ -173,10 +180,12 @@ describe('Servicios especiales', () => {
     expect(grupos).toHaveLength(2);
     const a = grupos.find((g) => g.vehiculo === 'A (X1)');
     // Gastos $ = 50 + 1.000/100 + 25 + 500/50 = 95.
+    expect(a?.cantidad).toBe(2);
     expect(a?.totalBsGastos).toBe(1500);
     expect(a?.totalUsdGastos).toBe(95);
     expect(a?.totalMenosGastos).toBe(55);
     const b = grupos.find((g) => g.vehiculo === 'B (X2)');
+    expect(b?.cantidad).toBe(1);
     expect(b?.totalUsdGastos).toBe(2);
     expect(b?.totalMenosGastos).toBe(8);
   });

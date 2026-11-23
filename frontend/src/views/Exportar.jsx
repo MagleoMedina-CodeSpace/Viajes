@@ -4,6 +4,7 @@ import { api } from '../api/client.js'
 import Modal from '../components/Modal.jsx'
 import VistaPreviaPdf from '../components/VistaPreviaPdf.jsx'
 import ViajesPersonalizadosExport from './ViajesPersonalizadosExport.jsx'
+import SumatoriaViajes from './SumatoriaViajes.jsx'
 import VehiculosPrivadosExport from './VehiculosPrivadosExport.jsx'
 
 export default function Exportar() {
@@ -161,6 +162,7 @@ export default function Exportar() {
           </div>
         </section>
 
+        <SumatoriaViajes />
         <ViajesPersonalizadosExport />
         <VehiculosPrivadosExport />
       </div>

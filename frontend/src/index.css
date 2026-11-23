@@ -125,6 +125,14 @@ label.check input[type='checkbox'] {
   cursor: pointer;
 }
 
+/* Lista de casillas para elegir varias opciones (p. ej. títulos a fusionar). */
+.chequeo-lista {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;

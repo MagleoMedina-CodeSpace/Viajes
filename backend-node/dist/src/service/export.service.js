@@ -45,6 +45,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.ExportService = exports.ordenarPorFechaAscendente = void 0;
 exports.resumirTipos = resumirTipos;
 exports.htmlResumenTipos = htmlResumenTipos;
+exports.htmlSumatoriaTipos = htmlSumatoriaTipos;
 exports.htmlResumenGasoil = htmlResumenGasoil;
 exports.htmlViajes = htmlViajes;
 const common_1 = require("@nestjs/common");
@@ -178,6 +179,74 @@ function htmlResumenTipos(viajes, color = '#26324a', conMonto = true, cabeceraHt
         </tfoot>
       </table>
       </div>`;
+}
+function htmlSumatoriaTipos(viajes, { normales, titulos, titulo, color = '#26324a', logoUri = '' }) {
+    return `
+      <!DOCTYPE html>
+      <html lang="es">
+      <head>
+        <meta charset="utf-8" />
+        <style>
+          @page { size: letter landscape; margin: 10mm; }
+          * { box-sizing: border-box; }
+          body {
+            font-family: Arial, Helvetica, sans-serif;
+            color: #1f2937;
+            margin: 0;
+            padding: 0;
+            -webkit-print-color-adjust: exact;
+          }
+          .cab-reporte { text-align: center; margin-bottom: 10px; }
+          .cab-reporte .logo-centrado { display: block; margin: 0 auto; height: 56px; }
+          .cab-reporte .slogan {
+            font-size: 10px; color: #111827; font-weight: 500; margin-bottom: 4px;
+          }
+          .cab-reporte .titulo-reporte {
+            font-size: 15px; font-weight: 800; color: #111827;
+            letter-spacing: 0.5px; margin: 0 0 6px; text-transform: uppercase;
+          }
+          .cab-reporte .alcance { font-size: 10px; color: #4b5563; margin: 1px 0; }
+          .pagina-tipos { page-break-before: auto; break-before: auto; }
+          .tipos-titulo { margin: 0 0 8px; font-size: 16px; font-weight: bold; color: ${color}; }
+          table { border-collapse: collapse; }
+          .tabla-tipos { width: 70%; margin-bottom: 6px; }
+          .tabla-tipos th, .tabla-tipos td {
+            border: 1px solid #c9d2e0;
+            font-size: 12px;
+            padding: 6px 8px;
+            overflow-wrap: break-word;
+          }
+          .tabla-tipos th {
+            background: #26324a;
+            color: #ffffff;
+            font-size: 11px;
+            text-align: left;
+          }
+          .tabla-tipos th.num, .tabla-tipos td.num { text-align: right; white-space: nowrap; }
+          .tabla-tipos tbody tr.par td { background: #f4f6fa; }
+          .tabla-tipos tr.totales td {
+            background: #dde6f5;
+            font-size: 12px;
+            font-weight: bold;
+            border-top: 2px solid #26324a;
+          }
+          .tabla-tipos td.vacio {
+            text-align: center; color: #6b7280; font-style: italic; padding: 14px;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="cab-reporte">
+          ${logoUri ? `<img class="logo-centrado" src="${logoUri}" alt="Logo" />` : ''}
+          <div class="slogan">Sin pausa, sin excusas, sin limites</div>
+          <div class="titulo-reporte">${esc(titulo?.trim() || normales)}</div>
+          <!-- div class="alcance">${esc(normales)}</div -->
+          <!-- div class="alcance">${esc(titulos)}</div -->
+        </div>
+        ${htmlResumenTipos(viajes, color, true)}
+      </body>
+      </html>
+    `;
 }
 function htmlResumenGasoil(resumen, cabeceraHtml = '', etiqueta = 'todos los vehículos') {
     const bs = (valor) => `Bs ${(0, dates_1.money)(valor)}`;

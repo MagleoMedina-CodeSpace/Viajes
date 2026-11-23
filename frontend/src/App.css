@@ -728,6 +728,13 @@
   padding: 0 2px;
 }
 
+/* Chip en edición: input del nombre + guardar/cancelar. */
+.chip-edicion input {
+  width: 180px;
+  padding: 2px 6px;
+  font-size: 13px;
+}
+
 /* ---------- Gastos varios ---------- */
 
 .gastos-varios {

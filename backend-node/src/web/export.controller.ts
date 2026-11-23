@@ -229,6 +229,53 @@ export class ExportController {
     res.end(buffer);
   }
 
+  /**
+   * Sumatoria de una hoja: resumen por tipo de vehículo de los viajes
+   * filtrados (empresa/fechas) unido a 2+ títulos personalizados.
+   */
+  @Get('sumatoria-tipos')
+  async sumatoriaTipos(
+    @Res() res: Response,
+    @Query('empresaId') empresaId?: string,
+    @Query('desde') desde?: string,
+    @Query('hasta') hasta?: string,
+    @Query('tituloViajeIds') tituloViajeIds?: string,
+    @Query('desdeTitulos') desdeTitulos?: string,
+    @Query('hastaTitulos') hastaTitulos?: string,
+    @Query('titulo') titulo?: string,
+    @Query('color') color?: string,
+  ) {
+    const ids = (tituloViajeIds ?? '')
+      .split(',')
+      .map((valor) => Number(valor.trim()))
+      .filter((id) => Number.isFinite(id) && id > 0);
+    if (ids.length < 2) {
+      throw new ApiException(400, 'Seleccione al menos 2 títulos para la sumatoria');
+    }
+    for (const id of ids) {
+      if (!(await this.tituloViajeRepo.findById(id))) {
+        throw new ApiException(404, `Título de viaje personalizado no encontrado: ${id}`);
+      }
+    }
+
+    const buffer = await this.reporteServicio.generarPdfSumatoria({
+      empresaId: empresaId ? Number(empresaId) : 0,
+      desde,
+      hasta,
+      tituloViajeIds: ids,
+      desdeTitulos,
+      hastaTitulos,
+      titulo,
+      color: colorDe(color, '#26324a'),
+    });
+
+    const nombre = `sumatoria_viajes_${fechaArchivo(desde, 'inicio')}_${fechaArchivo(hasta, 'hoy')}`;
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombre}.pdf"`);
+    res.setHeader('Content-Length', String(buffer.length));
+    res.end(buffer);
+  }
+
   /** Reportes de vehículos privados (marca contiene «PRIVADO»). */
   @Get('privados/reporte')
   async reportePrivados(

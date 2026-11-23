@@ -8,7 +8,8 @@ import { epochMs } from '../common/epoch.transformer';
  * Servicio especial: independiente de los viajes. Los totales se calculan al
  * guardar (ver calcularTotales en servicios-especiales.builder.ts):
  * totalBsGastos = pagoChoferBs + gastoCombustibleBs + peajesBs;
- * totalUsdGastos = totalBsGastos / tasa; totalMenosGastos = pagoContratadoUsd - totalUsdGastos.
+ * totalUsdGastos = pagoContratadoUsd + totalBsGastos / tasa;
+ * totalMenosGastos = pagoViajesUsd - totalUsdGastos.
  */
 @Entity('servicios_especiales')
 export class ServicioEspecial {

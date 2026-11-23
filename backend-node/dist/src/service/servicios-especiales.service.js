@@ -38,7 +38,7 @@ let ServiciosEspecialesService = class ServiciosEspecialesService {
         const html = (0, servicios_especiales_builder_1.htmlServiciosEspeciales)({
             titulo: titulo.nombre,
             rango: (0, gastos_seccion_builder_1.rangoFechas)(desde, hasta),
-            filas: servicios.map(serialize_1.servicioEspecialJson),
+            filas: servicios.map((s) => ({ ...(0, serialize_1.servicioEspecialJson)(s), ...(0, servicios_especiales_builder_1.calcularTotales)(s) })),
             color,
             logoUri: this.logoDataUri(),
         });

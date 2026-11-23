@@ -361,6 +361,36 @@ let ReporteEmpresaService = class ReporteEmpresaService {
             await browser.close();
         }
     }
+    async generarPdfSumatoria(params) {
+        const { empresaId, desde, hasta, tituloViajeIds, desdeTitulos, hastaTitulos, titulo, color = '#26324a', } = params;
+        const conEmpresa = Number.isFinite(empresaId) && empresaId > 0;
+        const [empresa, normales, personalizados, titulos] = await Promise.all([
+            conEmpresa ? this.empresaRepo.findById(empresaId) : Promise.resolve(null),
+            this.consultar(conEmpresa ? empresaId : 0, null, desde, hasta),
+            this.viajeRepo.buscarPorTitulos(tituloViajeIds, null, null, desdeTitulos, hastaTitulos),
+            Promise.all(tituloViajeIds.map((id) => this.tituloRepo.findById(id))),
+        ]);
+        const nombres = titulos
+            .filter((t) => t != null)
+            .map((t) => t.nombre);
+        const html = (0, export_service_1.htmlSumatoriaTipos)([...normales, ...personalizados], {
+            normales: `VIAJES: ${empresa?.nombre ?? 'TODAS LAS EMPRESAS'} · ${(0, dates_1.formatearRangoFechas)(desde, hasta)}`,
+            titulos: `TÍTULOS: ${nombres.join(' + ')} · ${(0, dates_1.formatearRangoFechas)(desdeTitulos, hastaTitulos)}`,
+            titulo,
+            color,
+            logoUri: this.obtenerLogoDataUri(),
+        });
+        const browser = await (0, chromium_1.lanzarChrome)();
+        try {
+            const page = await browser.newPage();
+            await page.setContent(html, { waitUntil: 'load' });
+            const pdfUint8 = await page.pdf({ printBackground: true, preferCSSPageSize: true });
+            return Buffer.from(pdfUint8);
+        }
+        finally {
+            await browser.close();
+        }
+    }
     consultar(empresaId, vehiculoId, desde, hasta) {
         const conEmpresa = Number.isFinite(empresaId) && empresaId > 0;
         return this.viajeRepo.buscar(conEmpresa ? empresaId : null, vehiculoId ?? null, desde, hasta);

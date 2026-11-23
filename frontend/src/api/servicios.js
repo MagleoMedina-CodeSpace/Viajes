@@ -25,11 +25,11 @@ export function servicioVacio(tasa = '') {
 export function calcularTotales(form) {
   const totalBsGastos = red2(num(form.pagoChoferBs) + num(form.gastoCombustibleBs) + num(form.peajesBs))
   const tasa = num(form.tasa)
-  const totalUsdGastos = tasa > 0 ? red2(totalBsGastos / tasa) : 0
+  const totalUsdGastos = red2(num(form.pagoContratadoUsd) + (tasa > 0 ? totalBsGastos / tasa : 0))
   return {
     totalBsGastos,
     totalUsdGastos,
-    totalMenosGastos: red2(num(form.pagoContratadoUsd) - totalUsdGastos),
+    totalMenosGastos: red2(num(form.pagoViajesUsd) - totalUsdGastos),
   }
 }
 
