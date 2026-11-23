@@ -44,6 +44,9 @@ export default function VehiculosPrivadosExport() {
       if (extras.sinChofer) {
         params.set('sinChofer', 'true')
       }
+      if (extras.sinVehiculo) {
+        params.set('sinVehiculo', 'true')
+      }
       params.set('color', color)
       setPdfPrevia(`/export/privados/reporte?${params.toString()}`)
     } catch (err) {
@@ -121,6 +124,13 @@ export default function VehiculosPrivadosExport() {
             onClick={() => descargar({ conMonto: false, sinChofer: true })}
           >
             <FiFile aria-hidden="true" /> Reporte sin monto y sin chofer
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => descargar({ conMonto: true, sinChofer: true, sinVehiculo: true })}
+          >
+            <FiFile aria-hidden="true" /> Reporte con monto sin chofer y sin vehículo
           </button>
         </div>
       </section>

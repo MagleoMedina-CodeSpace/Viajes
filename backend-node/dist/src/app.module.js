@@ -84,6 +84,7 @@ const export_controller_1 = require("./web/export.controller");
 const relacion_controller_1 = require("./web/relacion.controller");
 const sync_controller_1 = require("./web/sync.controller");
 const sistema_controller_1 = require("./web/sistema.controller");
+const abonos_controller_1 = require("./web/abonos.controller");
 const api_exception_filter_1 = require("./web/api-exception.filter");
 const json_nonnull_interceptor_1 = require("./common/json-nonnull.interceptor");
 const db_saver_service_1 = require("./common/db-saver.service");
@@ -133,6 +134,7 @@ exports.AppModule = AppModule = __decorate([
             }),
         ],
         controllers: [
+            abonos_controller_1.AbonosController,
             choferes_controller_1.ChoferController,
             empresas_controller_1.EmpresaController,
             gastos_gasoil_controller_1.GastoGasoilController,

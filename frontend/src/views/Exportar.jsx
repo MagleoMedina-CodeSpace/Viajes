@@ -49,6 +49,9 @@ export default function Exportar() {
       if (extras.sinChofer) {
         params2.set('sinChofer', 'true')
       }
+      if (extras.sinVehiculo) {
+        params2.set('sinVehiculo', 'true')
+      }
       params2.set('color', color)
       setPdfPrevia(`/export/${tipo}?${params2.toString()}`)
     } catch (err) {
@@ -158,6 +161,15 @@ export default function Exportar() {
               onClick={() => descargar('reporte', { conMonto: false, sinChofer: true })}
             >
               <FiFile aria-hidden="true" /> Reporte sin monto y sin chofer
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={() =>
+                descargar('reporte', { conMonto: true, sinChofer: true, sinVehiculo: true })
+              }
+            >
+              <FiFile aria-hidden="true" /> Reporte con monto sin chofer y sin vehículo
             </button>
           </div>
         </section>

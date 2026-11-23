@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { FindOptionsRelations, Repository } from 'typeorm';
 import { Viaje } from '../domain/viaje.entity';
-import { dateOnlyToMillis } from '../common/dates';
+import { dateOnlyToMillis, round2 } from '../common/dates';
 
 const RELATIONS: FindOptionsRelations<Viaje> = {
   chofer: true,
@@ -140,6 +140,37 @@ export class ViajeRepository {
       });
     }
     return qb.getMany();
+  }
+
+  /**
+   * Deuda acumulada de una empresa en un rango: suma de MONTO VIAJE de todos
+   * sus viajes (normales y personalizados) y el desglose de cantidades.
+   */
+  async resumenDeuda(
+    empresaId: number,
+    desde: string,
+    hasta: string,
+  ): Promise<{ totalUsd: number; cantidad: number; cantidadPersonalizados: number }> {
+    const fila = await this.repo
+      .createQueryBuilder('v')
+      .select('COALESCE(SUM(v.monto_viaje), 0)', 'total')
+      .addSelect('COUNT(v.id)', 'cantidad')
+      .addSelect(
+        'COALESCE(SUM(CASE WHEN v.titulo_viaje_id IS NULL THEN 0 ELSE 1 END), 0)',
+        'personalizados',
+      )
+      .where('v.empresa_id = :empresaId', { empresaId })
+      .andWhere('v.fechaInicio BETWEEN :desde AND :hasta', {
+        desde: dateOnlyToMillis(desde),
+        hasta: dateOnlyToMillis(hasta),
+      })
+      .getRawOne<{ total: string; cantidad: string; personalizados: string }>();
+
+    return {
+      totalUsd: round2(Number(fila?.total ?? 0)),
+      cantidad: Number(fila?.cantidad ?? 0),
+      cantidadPersonalizados: Number(fila?.personalizados ?? 0),
+    };
   }
 
   findById(id: number): Promise<Viaje | null> {

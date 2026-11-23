@@ -111,7 +111,7 @@ let ExportController = class ExportController {
         res.setHeader('Content-Length', String(buffer.length));
         res.end(buffer);
     }
-    async reportePersonalizado(res, tituloViajeId, empresaId, vehiculoId, desde, hasta, conMonto, sinChofer, color) {
+    async reportePersonalizado(res, tituloViajeId, empresaId, vehiculoId, desde, hasta, conMonto, sinChofer, sinVehiculo, color) {
         const idTitulo = Number(tituloViajeId);
         if (!Number.isFinite(idTitulo) || idTitulo <= 0) {
             throw new api_exception_1.ApiException(400, 'El título del viaje personalizado es obligatorio');
@@ -127,6 +127,7 @@ let ExportController = class ExportController {
             hasta,
             conMonto: conMonto !== 'false',
             sinChofer: sinChofer === 'true',
+            sinVehiculo: sinVehiculo === 'true',
             color: colorDe(color, '#26324a'),
             tituloViajeIds: [idTitulo],
         });
@@ -137,7 +138,7 @@ let ExportController = class ExportController {
         res.setHeader('Content-Length', String(buffer.length));
         res.end(buffer);
     }
-    async fusionPersonalizados(res, tituloViajeIds, empresaId, vehiculoId, desde, hasta, conMonto, sinChofer, color) {
+    async fusionPersonalizados(res, tituloViajeIds, empresaId, vehiculoId, desde, hasta, conMonto, sinChofer, sinVehiculo, color) {
         const ids = (tituloViajeIds ?? '')
             .split(',')
             .map((valor) => Number(valor.trim()))
@@ -158,6 +159,7 @@ let ExportController = class ExportController {
             hasta,
             conMonto: conMonto !== 'false',
             sinChofer: sinChofer === 'true',
+            sinVehiculo: sinVehiculo === 'true',
             color: colorDe(color, '#26324a'),
             tituloViajeIds: ids,
         });
@@ -198,7 +200,7 @@ let ExportController = class ExportController {
         res.setHeader('Content-Length', String(buffer.length));
         res.end(buffer);
     }
-    async reportePrivados(res, empresaId, desde, hasta, conMonto, sinChofer, color) {
+    async reportePrivados(res, empresaId, desde, hasta, conMonto, sinChofer, sinVehiculo, color) {
         const idEmpresa = empresaId ? Number(empresaId) : 0;
         const buffer = await this.reporteServicio.generarPdf({
             empresaId: idEmpresa,
@@ -206,6 +208,7 @@ let ExportController = class ExportController {
             hasta,
             conMonto: conMonto !== 'false',
             sinChofer: sinChofer === 'true',
+            sinVehiculo: sinVehiculo === 'true',
             color: colorDe(color, '#26324a'),
             soloPrivados: true,
         });
@@ -215,7 +218,7 @@ let ExportController = class ExportController {
         res.setHeader('Content-Length', String(buffer.length));
         res.end(buffer);
     }
-    async reporte(res, empresaId, vehiculoId, desde, hasta, direccion, conMonto, sinChofer, color) {
+    async reporte(res, empresaId, vehiculoId, desde, hasta, direccion, conMonto, sinChofer, sinVehiculo, color) {
         const idEmpresa = empresaId ? Number(empresaId) : 0;
         const idVehiculo = vehiculoId ? Number(vehiculoId) : null;
         const buffer = await this.reporteServicio.generarPdf({
@@ -226,6 +229,7 @@ let ExportController = class ExportController {
             direccion,
             conMonto: conMonto !== 'false',
             sinChofer: sinChofer === 'true',
+            sinVehiculo: sinVehiculo === 'true',
             color: colorDe(color, '#8c3b87'),
         });
         const nombre = await this.nombre(idEmpresa > 0 ? idEmpresa : null, 'reporte', desde, hasta);
@@ -364,9 +368,10 @@ __decorate([
     __param(5, (0, common_1.Query)('hasta')),
     __param(6, (0, common_1.Query)('conMonto')),
     __param(7, (0, common_1.Query)('sinChofer')),
-    __param(8, (0, common_1.Query)('color')),
+    __param(8, (0, common_1.Query)('sinVehiculo')),
+    __param(9, (0, common_1.Query)('color')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, String, String, String, String, String, String, String]),
+    __metadata("design:paramtypes", [Object, String, String, String, String, String, String, String, String, String]),
     __metadata("design:returntype", Promise)
 ], ExportController.prototype, "reportePersonalizado", null);
 __decorate([
@@ -379,9 +384,10 @@ __decorate([
     __param(5, (0, common_1.Query)('hasta')),
     __param(6, (0, common_1.Query)('conMonto')),
     __param(7, (0, common_1.Query)('sinChofer')),
-    __param(8, (0, common_1.Query)('color')),
+    __param(8, (0, common_1.Query)('sinVehiculo')),
+    __param(9, (0, common_1.Query)('color')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, String, String, String, String, String, String, String]),
+    __metadata("design:paramtypes", [Object, String, String, String, String, String, String, String, String, String]),
     __metadata("design:returntype", Promise)
 ], ExportController.prototype, "fusionPersonalizados", null);
 __decorate([
@@ -407,9 +413,10 @@ __decorate([
     __param(3, (0, common_1.Query)('hasta')),
     __param(4, (0, common_1.Query)('conMonto')),
     __param(5, (0, common_1.Query)('sinChofer')),
-    __param(6, (0, common_1.Query)('color')),
+    __param(6, (0, common_1.Query)('sinVehiculo')),
+    __param(7, (0, common_1.Query)('color')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, String, String, String, String, String]),
+    __metadata("design:paramtypes", [Object, String, String, String, String, String, String, String]),
     __metadata("design:returntype", Promise)
 ], ExportController.prototype, "reportePrivados", null);
 __decorate([
@@ -422,9 +429,10 @@ __decorate([
     __param(5, (0, common_1.Query)('direccion')),
     __param(6, (0, common_1.Query)('conMonto')),
     __param(7, (0, common_1.Query)('sinChofer')),
-    __param(8, (0, common_1.Query)('color')),
+    __param(8, (0, common_1.Query)('sinVehiculo')),
+    __param(9, (0, common_1.Query)('color')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, String, String, String, String, String, String, String]),
+    __metadata("design:paramtypes", [Object, String, String, String, String, String, String, String, String, String]),
     __metadata("design:returntype", Promise)
 ], ExportController.prototype, "reporte", null);
 __decorate([

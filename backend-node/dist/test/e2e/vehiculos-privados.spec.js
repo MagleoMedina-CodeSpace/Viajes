@@ -158,6 +158,13 @@ describe('Reportes de vehículos privados', () => {
             expect(texto).not.toContain('MONTO ($)');
             expect(texto).not.toContain('CHOFER');
         });
+        it('con monto, sin chofer y sin vehículo omite CHOFER y VEHICULO', async () => {
+            const r = await descargar(app, `/api/export/privados/reporte?${RANGO}&conMonto=true&sinChofer=true&sinVehiculo=true`);
+            const texto = await textoPdf(r.buffer);
+            expect(texto).toContain('MONTO ($)');
+            expect(texto).not.toContain('CHOFER');
+            expect(texto).not.toContain('VEHICULO');
+        });
     });
 });
 //# sourceMappingURL=vehiculos-privados.spec.js.map

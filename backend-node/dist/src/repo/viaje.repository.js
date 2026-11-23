@@ -117,6 +117,24 @@ let ViajeRepository = class ViajeRepository {
         }
         return qb.getMany();
     }
+    async resumenDeuda(empresaId, desde, hasta) {
+        const fila = await this.repo
+            .createQueryBuilder('v')
+            .select('COALESCE(SUM(v.monto_viaje), 0)', 'total')
+            .addSelect('COUNT(v.id)', 'cantidad')
+            .addSelect('COALESCE(SUM(CASE WHEN v.titulo_viaje_id IS NULL THEN 0 ELSE 1 END), 0)', 'personalizados')
+            .where('v.empresa_id = :empresaId', { empresaId })
+            .andWhere('v.fechaInicio BETWEEN :desde AND :hasta', {
+            desde: (0, dates_1.dateOnlyToMillis)(desde),
+            hasta: (0, dates_1.dateOnlyToMillis)(hasta),
+        })
+            .getRawOne();
+        return {
+            totalUsd: (0, dates_1.round2)(Number(fila?.total ?? 0)),
+            cantidad: Number(fila?.cantidad ?? 0),
+            cantidadPersonalizados: Number(fila?.personalizados ?? 0),
+        };
+    }
     findById(id) {
         return this.repo.findOne({ where: { id }, relations: RELATIONS });
     }

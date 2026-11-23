@@ -735,6 +735,14 @@
   font-size: 13px;
 }
 
+/* Total grande de la deuda acumulada (Abonos). */
+.total-deuda {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--accent);
+  margin: 6px 0;
+}
+
 /* ---------- Gastos varios ---------- */
 
 .gastos-varios {

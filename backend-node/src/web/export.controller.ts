@@ -152,6 +152,7 @@ export class ExportController {
     @Query('hasta') hasta?: string,
     @Query('conMonto') conMonto?: string,
     @Query('sinChofer') sinChofer?: string,
+    @Query('sinVehiculo') sinVehiculo?: string,
     @Query('color') color?: string,
   ) {
     const idTitulo = Number(tituloViajeId);
@@ -168,6 +169,7 @@ export class ExportController {
       hasta,
       conMonto: conMonto !== 'false',
       sinChofer: sinChofer === 'true',
+      sinVehiculo: sinVehiculo === 'true',
       color: colorDe(color, '#26324a'),
       tituloViajeIds: [idTitulo],
     });
@@ -193,6 +195,7 @@ export class ExportController {
     @Query('hasta') hasta?: string,
     @Query('conMonto') conMonto?: string,
     @Query('sinChofer') sinChofer?: string,
+    @Query('sinVehiculo') sinVehiculo?: string,
     @Query('color') color?: string,
   ) {
     const ids = (tituloViajeIds ?? '')
@@ -216,6 +219,7 @@ export class ExportController {
       hasta,
       conMonto: conMonto !== 'false',
       sinChofer: sinChofer === 'true',
+      sinVehiculo: sinVehiculo === 'true',
       color: colorDe(color, '#26324a'),
       tituloViajeIds: ids,
     });
@@ -285,6 +289,7 @@ export class ExportController {
     @Query('hasta') hasta?: string,
     @Query('conMonto') conMonto?: string,
     @Query('sinChofer') sinChofer?: string,
+    @Query('sinVehiculo') sinVehiculo?: string,
     @Query('color') color?: string,
   ) {
     const idEmpresa = empresaId ? Number(empresaId) : 0;
@@ -294,6 +299,7 @@ export class ExportController {
       hasta,
       conMonto: conMonto !== 'false',
       sinChofer: sinChofer === 'true',
+      sinVehiculo: sinVehiculo === 'true',
       color: colorDe(color, '#26324a'),
       soloPrivados: true,
     });
@@ -319,6 +325,7 @@ export class ExportController {
     @Query('direccion') direccion?: string,
     @Query('conMonto') conMonto?: string,
     @Query('sinChofer') sinChofer?: string,
+    @Query('sinVehiculo') sinVehiculo?: string,
     @Query('color') color?: string,
   ) {
     const idEmpresa = empresaId ? Number(empresaId) : 0;
@@ -331,6 +338,7 @@ export class ExportController {
       direccion,
       conMonto: conMonto !== 'false',
       sinChofer: sinChofer === 'true',
+      sinVehiculo: sinVehiculo === 'true',
       color: colorDe(color, '#8c3b87'),
     });
     const nombre = await this.nombre(idEmpresa > 0 ? idEmpresa : null, 'reporte', desde, hasta);

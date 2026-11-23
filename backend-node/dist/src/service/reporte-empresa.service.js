@@ -258,7 +258,7 @@ let ReporteEmpresaService = class ReporteEmpresaService {
         this.stockGasoil = stockGasoil;
     }
     async generarPdf(params) {
-        const { empresaId, vehiculoId = null, desde, hasta, direccion: direccionParam, conMonto = true, sinChofer = false, color, tituloViajeIds = null, soloPrivados = false } = params;
+        const { empresaId, vehiculoId = null, desde, hasta, direccion: direccionParam, conMonto = true, sinChofer = false, sinVehiculo = false, color, tituloViajeIds = null, soloPrivados = false } = params;
         const empresa = Number.isFinite(empresaId) && empresaId > 0
             ? await this.empresaRepo.findById(empresaId)
             : null;
@@ -327,10 +327,15 @@ let ReporteEmpresaService = class ReporteEmpresaService {
             : ['FECHA', 'VEHICULO', 'CHOFER', 'RECORRIDO', 'DESDE', 'HASTA', 'CARGA'];
         if (conTitulo)
             columnas.splice(7, 0, 'TÍTULO');
-        if (sinChofer) {
-            columnas = columnas.filter((_, i) => i !== 2);
+        if (sinChofer || sinVehiculo) {
+            const fuera = new Set();
+            if (sinChofer)
+                fuera.add(2);
+            if (sinVehiculo)
+                fuera.add(1);
+            columnas = columnas.filter((_, i) => !fuera.has(i));
             filas.forEach((celdas, i) => {
-                filas[i] = celdas.filter((_, j) => j !== 2);
+                filas[i] = celdas.filter((_, j) => !fuera.has(j));
             });
         }
         const html = htmlReporte({

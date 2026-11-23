@@ -19,6 +19,7 @@ export interface ParametrosReporte {
   direccion?: string; // Dirección opcional si no existe en la base de datos
   conMonto?: boolean; // Segundo formato: sin la columna MONTO
   sinChofer?: boolean; // Tercer formato: sin la columna CHOFER
+  sinVehiculo?: boolean; // Cuarto formato: sin la columna VEHICULO (puede ir con sinChofer)
   color?: string; // Color (#rrggbb) del nombre de la empresa en el encabezado
   /** Viajes personalizados: filtra por títulos y usa sus nombres como encabezado. */
   tituloViajeIds?: number[] | null;
@@ -325,7 +326,7 @@ export class ReporteEmpresaService {
   ) {}
 
   async generarPdf(params: ParametrosReporte): Promise<Buffer> {
-    const { empresaId, vehiculoId = null, desde, hasta, direccion: direccionParam, conMonto = true, sinChofer = false, color, tituloViajeIds = null, soloPrivados = false } = params;
+    const { empresaId, vehiculoId = null, desde, hasta, direccion: direccionParam, conMonto = true, sinChofer = false, sinVehiculo = false, color, tituloViajeIds = null, soloPrivados = false } = params;
 
     // 1. Obtener la información de la empresa y, si son viajes personalizados,
     //    los títulos que reemplazan al nombre de la empresa (uno o varios).
@@ -422,11 +423,15 @@ export class ReporteEmpresaService {
       : ['FECHA', 'VEHICULO', 'CHOFER', 'RECORRIDO', 'DESDE', 'HASTA', 'CARGA'];
     if (conTitulo) columnas.splice(7, 0, 'TÍTULO');
 
-    // "Sin chofer": quita la columna CHOFER (indice 2) del encabezado y de cada fila.
-    if (sinChofer) {
-      columnas = columnas.filter((_, i) => i !== 2);
+    // Formatos «sin»: quita CHOFER (indice 2) y/o VEHICULO (indice 1) del
+    // encabezado y de cada fila; se descartan por indice original a la vez.
+    if (sinChofer || sinVehiculo) {
+      const fuera = new Set<number>();
+      if (sinChofer) fuera.add(2);
+      if (sinVehiculo) fuera.add(1);
+      columnas = columnas.filter((_, i) => !fuera.has(i));
       filas.forEach((celdas, i) => {
-        filas[i] = celdas.filter((_, j) => j !== 2);
+        filas[i] = celdas.filter((_, j) => !fuera.has(j));
       });
     }
 

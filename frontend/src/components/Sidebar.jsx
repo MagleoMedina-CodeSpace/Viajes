@@ -17,8 +17,6 @@ import {
   FiFileText,
   FiClipboard,
   FiDroplet,
-  FiPieChart,
-  FiTrendingUp,
   FiStar,
   FiZap,
 } from 'react-icons/fi'
@@ -249,30 +247,18 @@ export default function Sidebar({ vista, onNavigate, onTasa, onPullCompletado })
           </ul>
         )}
 
+        {/* Ingresos y Relación quedan fuera del menú por ahora (rutas activas). */}
         <button
           type="button"
-          className={`nav-tasa${vista === 'ingresos' ? ' activo' : ''}`}
-          onClick={() => onNavigate('ingresos')}
-          title="Ingresos"
+          className={`nav-tasa${vista === 'abonos' ? ' activo' : ''}`}
+          onClick={() => onNavigate('abonos')}
+          title="Abonos"
         >
           <span className="nav-padre-eti">
-            <FiTrendingUp aria-hidden="true" />
-            <span className="txt">Ingresos</span>
+            <FiCreditCard aria-hidden="true" />
+            <span className="txt">Abonos</span>
           </span>
-          <span className="etiqueta">cobros</span>
-        </button>
-
-        <button
-          type="button"
-          className={`nav-tasa${vista === 'relacion' ? ' activo' : ''}`}
-          onClick={() => onNavigate('relacion')}
-          title="Relación"
-        >
-          <span className="nav-padre-eti">
-            <FiPieChart aria-hidden="true" />
-            <span className="txt">Relación</span>
-          </span>
-          <span className="etiqueta">reportes</span>
+          <span className="etiqueta">deuda</span>
         </button>
 
         <button

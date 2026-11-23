@@ -220,6 +220,18 @@ describe('Viajes personalizados', () => {
       expect(texto).not.toContain('CHOFER');
     });
 
+    it('con monto, sin chofer y sin vehículo omite CHOFER y VEHICULO', async () => {
+      const r = await descargar(
+        app,
+        `/api/export/personalizados/reporte?tituloViajeId=${idObra}&conMonto=true&sinChofer=true&sinVehiculo=true`,
+      );
+      expect(r.status).toBe(200);
+      const texto = await textoPdf(r.buffer);
+      expect(texto).toContain('MONTO ($)');
+      expect(texto).not.toContain('CHOFER');
+      expect(texto).not.toContain('VEHICULO');
+    });
+
     it('el reporte personalizado exige título', async () => {
       expect((await descargar(app, '/api/export/personalizados/reporte')).status).toBe(400);
       expect(

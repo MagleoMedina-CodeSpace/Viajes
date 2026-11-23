@@ -75,6 +75,7 @@ import { ExportController } from './web/export.controller';
 import { RelacionController } from './web/relacion.controller';
 import { SyncController } from './web/sync.controller';
 import { SistemaController } from './web/sistema.controller';
+import { AbonosController } from './web/abonos.controller';
 import { ApiExceptionFilter } from './web/api-exception.filter';
 import { JsonNonNullInterceptor } from './common/json-nonnull.interceptor';
 import { DbSaverService } from './common/db-saver.service';
@@ -125,6 +126,7 @@ const ENTIDADES = [
     }),
   ],
   controllers: [
+    AbonosController,
     ChoferController,
     EmpresaController,
     GastoGasoilController,

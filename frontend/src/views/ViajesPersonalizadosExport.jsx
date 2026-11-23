@@ -55,6 +55,9 @@ export default function ViajesPersonalizadosExport() {
       if (extras.sinChofer) {
         params.set('sinChofer', 'true')
       }
+      if (extras.sinVehiculo) {
+        params.set('sinVehiculo', 'true')
+      }
       params.set('color', color)
       setPdfPrevia(`/export/personalizados/${tipo}?${params.toString()}`)
     } catch (err) {
@@ -88,6 +91,7 @@ export default function ViajesPersonalizadosExport() {
         params.set('conMonto', extras.conMonto ? 'true' : 'false')
       }
       if (extras.sinChofer) params.set('sinChofer', 'true')
+      if (extras.sinVehiculo) params.set('sinVehiculo', 'true')
       params.set('color', color)
       setPdfPrevia(`/export/personalizados/fusion?${params.toString()}`)
     } catch (err) {
@@ -205,6 +209,15 @@ export default function ViajesPersonalizadosExport() {
           >
             <FiFile aria-hidden="true" /> Reporte sin monto y sin chofer
           </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() =>
+              descargar('reporte', { conMonto: true, sinChofer: true, sinVehiculo: true })
+            }
+          >
+            <FiFile aria-hidden="true" /> Reporte con monto sin chofer y sin vehículo
+          </button>
         </div>
         <h3 className="subtitulo-bloque">Fusionar títulos (un solo PDF)</h3>
         <p className="ayuda">
@@ -249,6 +262,15 @@ export default function ViajesPersonalizadosExport() {
             onClick={() => descargarFusion({ conMonto: false, sinChofer: true })}
           >
             <FiFile aria-hidden="true" /> Fusión sin monto y sin chofer
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() =>
+              descargarFusion({ conMonto: true, sinChofer: true, sinVehiculo: true })
+            }
+          >
+            <FiFile aria-hidden="true" /> Fusión con monto sin chofer y sin vehículo
           </button>
         </div>
       </section>
