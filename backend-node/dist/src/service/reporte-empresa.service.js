@@ -22,6 +22,9 @@ const vehiculo_repository_1 = require("../repo/vehiculo.repository");
 const dates_1 = require("../common/dates");
 const export_service_1 = require("./export.service");
 const stock_gasoil_service_1 = require("./stock-gasoil.service");
+const abono_repository_1 = require("../repo/abono.repository");
+const servicio_repository_1 = require("../repo/servicio.repository");
+const api_exception_1 = require("../web/api-exception");
 const escapar = (str) => String(str ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -250,12 +253,16 @@ let ReporteEmpresaService = class ReporteEmpresaService {
     tituloRepo;
     vehiculoRepo;
     stockGasoil;
-    constructor(empresaRepo, viajeRepo, tituloRepo, vehiculoRepo, stockGasoil) {
+    abonoRepo;
+    servicioRepo;
+    constructor(empresaRepo, viajeRepo, tituloRepo, vehiculoRepo, stockGasoil, abonoRepo, servicioRepo) {
         this.empresaRepo = empresaRepo;
         this.viajeRepo = viajeRepo;
         this.tituloRepo = tituloRepo;
         this.vehiculoRepo = vehiculoRepo;
         this.stockGasoil = stockGasoil;
+        this.abonoRepo = abonoRepo;
+        this.servicioRepo = servicioRepo;
     }
     async generarPdf(params) {
         const { empresaId, vehiculoId = null, desde, hasta, direccion: direccionParam, conMonto = true, sinChofer = false, sinVehiculo = false, color, tituloViajeIds = null, soloPrivados = false } = params;
@@ -350,21 +357,9 @@ let ReporteEmpresaService = class ReporteEmpresaService {
             logoUri,
             cabeceraHtml,
             gasoilHtml,
-            resumenTiposHtml: (0, export_service_1.htmlResumenTipos)(viajes, color ?? '#8c3b87', conMonto, cabeceraHtml),
+            resumenTiposHtml: (0, export_service_1.htmlResumenTipos)((0, export_service_1.resumirTipos)(viajes), color ?? '#8c3b87', conMonto, cabeceraHtml),
         });
-        const browser = await (0, chromium_1.lanzarChrome)();
-        try {
-            const page = await browser.newPage();
-            await page.setContent(html, { waitUntil: 'load' });
-            const pdfUint8 = await page.pdf({
-                printBackground: true,
-                preferCSSPageSize: true,
-            });
-            return Buffer.from(pdfUint8);
-        }
-        finally {
-            await browser.close();
-        }
+        return this.renderPdf(html);
     }
     async generarPdfSumatoria(params) {
         const { empresaId, desde, hasta, tituloViajeIds, desdeTitulos, hastaTitulos, titulo, color = '#26324a', } = params;
@@ -378,13 +373,52 @@ let ReporteEmpresaService = class ReporteEmpresaService {
         const nombres = titulos
             .filter((t) => t != null)
             .map((t) => t.nombre);
-        const html = (0, export_service_1.htmlSumatoriaTipos)([...normales, ...personalizados], {
+        const html = (0, export_service_1.htmlPaginaReporte)((0, export_service_1.htmlResumenTipos)((0, export_service_1.resumirTipos)([...normales, ...personalizados]), color, true), {
             normales: `VIAJES: ${empresa?.nombre ?? 'TODAS LAS EMPRESAS'} · ${(0, dates_1.formatearRangoFechas)(desde, hasta)}`,
             titulos: `TÍTULOS: ${nombres.join(' + ')} · ${(0, dates_1.formatearRangoFechas)(desdeTitulos, hastaTitulos)}`,
             titulo,
             color,
             logoUri: this.obtenerLogoDataUri(),
         });
+        return this.renderPdf(html);
+    }
+    async generarPdfAbonos(empresaId, desde, hasta) {
+        const [empresa, resumen, abonos, servicios] = await Promise.all([
+            this.empresaRepo.findById(empresaId),
+            this.viajeRepo.resumenDeuda(empresaId, desde, hasta),
+            this.abonoRepo.buscar(empresaId, desde, hasta),
+            this.servicioRepo.buscar(empresaId, desde, hasta),
+        ]);
+        if (!empresa)
+            throw new api_exception_1.ApiException(404, 'Empresa no encontrada');
+        const totalAbonos = (0, dates_1.round2)(abonos.reduce((s, a) => s + Number(a.montoUsd ?? 0), 0));
+        const totalServicios = (0, dates_1.round2)(servicios.reduce((s, x) => s + Number(x.montoUsd ?? 0), 0));
+        const saldo = (0, dates_1.round2)(resumen.totalUsd + totalServicios - totalAbonos);
+        const html = (0, export_service_1.htmlPaginaReporte)((0, export_service_1.htmlTablaDeuda)({
+            porTipo: resumen.porTipo,
+            cantidadViajes: resumen.cantidad,
+            totalViajes: resumen.totalUsd,
+            servicios: servicios.map((s) => ({
+                fecha: this.fechaCorta(s.fecha),
+                descripcion: s.descripcion ?? '',
+                monto: Number(s.montoUsd ?? 0),
+            })),
+            totalServicios,
+            abonos: abonos.map((a) => ({
+                fecha: this.fechaCorta(a.fecha),
+                monto: Number(a.montoUsd ?? 0),
+            })),
+            totalAbonos,
+            saldo,
+        }), {
+            normales: `${empresa.nombre} · ${(0, dates_1.formatearRangoFechas)(desde, hasta)}`,
+            titulos: '',
+            titulo: 'Abonos · Deuda acumulada',
+            logoUri: this.obtenerLogoDataUri(),
+        });
+        return this.renderPdf(html);
+    }
+    async renderPdf(html) {
         const browser = await (0, chromium_1.lanzarChrome)();
         try {
             const page = await browser.newPage();
@@ -443,6 +477,8 @@ exports.ReporteEmpresaService = ReporteEmpresaService = __decorate([
         viaje_repository_1.ViajeRepository,
         titulo_viaje_repository_1.TituloViajeRepository,
         vehiculo_repository_1.VehiculoRepository,
-        stock_gasoil_service_1.StockGasoilService])
+        stock_gasoil_service_1.StockGasoilService,
+        abono_repository_1.AbonoRepository,
+        servicio_repository_1.ServicioRepository])
 ], ReporteEmpresaService);
 //# sourceMappingURL=reporte-empresa.service.js.map

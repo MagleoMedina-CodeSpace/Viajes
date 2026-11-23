@@ -16,6 +16,8 @@ exports.servicioEspecialJson = servicioEspecialJson;
 exports.gastoImpuestoJson = gastoImpuestoJson;
 exports.gastoGasoilJson = gastoGasoilJson;
 exports.gasoilEstacionarioJson = gasoilEstacionarioJson;
+exports.servicioJson = servicioJson;
+exports.abonoJson = abonoJson;
 exports.ingresoJson = ingresoJson;
 exports.viajeJson = viajeJson;
 const dates_1 = require("./dates");
@@ -144,6 +146,35 @@ function gasoilEstacionarioJson(g) {
         litros: num(g.litros),
         referencia: text(g.referencia),
         motivo: text(g.motivo),
+    };
+}
+function servicioJson(s) {
+    const gastos = (s.gastos ?? []).slice().sort((a, b) => a.id - b.id);
+    const totalGastosBs = (0, dates_1.round2)(gastos.reduce((t, g) => t + Number(g.monto || 0), 0));
+    const tasa = Number(s.tasa || 0);
+    return {
+        id: s.id,
+        empresa: s.empresa ? empresaJson(s.empresa) : undefined,
+        fecha: s.fecha == null ? undefined : (0, dates_1.toIsoDate)(s.fecha),
+        descripcion: text(s.descripcion),
+        montoUsd: num(s.montoUsd),
+        tasa: num(s.tasa),
+        gastos: gastos.map((g) => ({
+            id: g.id,
+            monto: num(g.monto),
+            descripcion: text(g.descripcion),
+        })),
+        totalGastosBs,
+        totalGastosUsd: tasa > 0 ? (0, dates_1.round2)(totalGastosBs / tasa) : 0,
+    };
+}
+function abonoJson(a) {
+    return {
+        id: a.id,
+        fecha: a.fecha == null ? undefined : (0, dates_1.toIsoDate)(a.fecha),
+        empresa: a.empresa ? empresaJson(a.empresa) : undefined,
+        referencia: text(a.referencia),
+        montoUsd: num(a.montoUsd),
     };
 }
 function ingresoJson(i) {

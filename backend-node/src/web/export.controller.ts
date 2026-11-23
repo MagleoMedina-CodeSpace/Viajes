@@ -8,6 +8,7 @@ import { GastosGasoilService } from '../service/gastos-gasoil.service';
 import { GasoilEstacionarioService } from '../service/gasoil-estacionario.service';
 import { IngresosService } from '../service/ingresos.service';
 import { ServiciosEspecialesService } from '../service/servicios-especiales.service';
+import { ServiciosService } from '../service/servicios.service';
 import {
   RelacionReportesService,
   TIPOS_RELACION,
@@ -19,6 +20,7 @@ import { ApiException } from './api-exception';
 
 /** "#8c3b87" -> si, cualquier otra cosa -> color por defecto (evita inyectar CSS). */
 const COLOR_SEGURO = /^#[0-9a-fA-F]{6}$/;
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
 function colorDe(color: string | undefined, porDefecto: string): string {
   return color && COLOR_SEGURO.test(color) ? color.toLowerCase() : porDefecto;
@@ -35,7 +37,7 @@ function slug(texto: string): string {
 }
 
 function fechaArchivo(valor: string | undefined, porDefecto: string): string {
-  return valor && /^\d{4}-\d{2}-\d{2}$/.test(valor) ? valor : porDefecto;
+  return valor && FECHA.test(valor) ? valor : porDefecto;
 }
 
 @Controller('api/export')
@@ -52,6 +54,7 @@ export class ExportController {
     private readonly ingresosServicio: IngresosService,
     private readonly relacionServicio: RelacionReportesService,
     private readonly serviciosEspeciales: ServiciosEspecialesService,
+    private readonly serviciosServicio: ServiciosService,
   ) {}
 
   /** Nombre base "<prefijo>_<empresa>_<desde>_<hasta>" para adjuntar. */
@@ -274,6 +277,51 @@ export class ExportController {
     });
 
     const nombre = `sumatoria_viajes_${fechaArchivo(desde, 'inicio')}_${fechaArchivo(hasta, 'hoy')}`;
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombre}.pdf"`);
+    res.setHeader('Content-Length', String(buffer.length));
+    res.end(buffer);
+  }
+
+  /** PDF de una hoja con el desglose de la deuda (Abonos) por tipo de vehículo. */
+  @Get('abonos')
+  async abonos(
+    @Res() res: Response,
+    @Query('empresaId') empresaId?: string,
+    @Query('desde') desde?: string,
+    @Query('hasta') hasta?: string,
+  ) {
+    const idEmpresa = Number(empresaId);
+    if (!Number.isFinite(idEmpresa) || idEmpresa <= 0) {
+      throw new ApiException(400, 'Seleccione una empresa');
+    }
+    if (!desde || !hasta || !FECHA.test(desde) || !FECHA.test(hasta)) {
+      throw new ApiException(400, 'Indique la fecha de inicio y la fecha de fin');
+    }
+    if (hasta < desde) {
+      throw new ApiException(400, 'La fecha de fin no puede ser anterior a la de inicio');
+    }
+
+    const buffer = await this.reporteServicio.generarPdfAbonos(idEmpresa, desde, hasta);
+    const nombre = await this.nombre(idEmpresa, 'abonos', desde, hasta);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombre}.pdf"`);
+    res.setHeader('Content-Length', String(buffer.length));
+    res.end(buffer);
+  }
+
+  /** PDF del módulo Servicios: por empresa, monto del servicio y gastos Bs. */
+  @Get('servicios')
+  async servicios(
+    @Res() res: Response,
+    @Query('empresaId') empresaId?: string,
+    @Query('desde') desde?: string,
+    @Query('hasta') hasta?: string,
+    @Query('texto') texto?: string,
+  ) {
+    const idEmpresa = empresaId ? Number(empresaId) : null;
+    const buffer = await this.serviciosServicio.crearPdf(idEmpresa, desde, hasta, texto);
+    const nombre = await this.nombre(idEmpresa, 'servicios', desde, hasta);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombre}.pdf"`);
     res.setHeader('Content-Length', String(buffer.length));

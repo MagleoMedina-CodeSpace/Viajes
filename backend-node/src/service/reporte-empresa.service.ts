@@ -7,9 +7,18 @@ import { TituloViajeRepository } from '../repo/titulo-viaje.repository';
 import { ViajeRepository } from '../repo/viaje.repository';
 import { VehiculoRepository } from '../repo/vehiculo.repository';
 import { Viaje } from '../domain/viaje.entity';
-import { formatearRangoFechas, ordenarPorFechaAscendente } from '../common/dates';
-import { htmlResumenGasoil, htmlResumenTipos, htmlSumatoriaTipos } from './export.service';
+import { formatearRangoFechas, ordenarPorFechaAscendente, round2 } from '../common/dates';
+import {
+  htmlPaginaReporte,
+  htmlResumenGasoil,
+  htmlResumenTipos,
+  htmlTablaDeuda,
+  resumirTipos,
+} from './export.service';
 import { StockGasoilService } from './stock-gasoil.service';
+import { AbonoRepository } from '../repo/abono.repository';
+import { ServicioRepository } from '../repo/servicio.repository';
+import { ApiException } from '../web/api-exception';
 
 export interface ParametrosReporte {
   empresaId: number;
@@ -323,6 +332,8 @@ export class ReporteEmpresaService {
     private readonly tituloRepo: TituloViajeRepository,
     private readonly vehiculoRepo: VehiculoRepository,
     private readonly stockGasoil: StockGasoilService,
+    private readonly abonoRepo: AbonoRepository,
+    private readonly servicioRepo: ServicioRepository,
   ) {}
 
   async generarPdf(params: ParametrosReporte): Promise<Buffer> {
@@ -447,25 +458,16 @@ export class ReporteEmpresaService {
       logoUri,
       cabeceraHtml,
       gasoilHtml,
-      resumenTiposHtml: htmlResumenTipos(viajes, color ?? '#8c3b87', conMonto, cabeceraHtml),
+      resumenTiposHtml: htmlResumenTipos(
+        resumirTipos(viajes),
+        color ?? '#8c3b87',
+        conMonto,
+        cabeceraHtml,
+      ),
     });
 
     // 5. Generación con Puppeteer
-    const browser = await lanzarChrome();
-
-    try {
-      const page = await browser.newPage();
-      await page.setContent(html, { waitUntil: 'load' });
-
-      const pdfUint8 = await page.pdf({
-        printBackground: true,
-        preferCSSPageSize: true,
-      });
-
-      return Buffer.from(pdfUint8);
-    } finally {
-      await browser.close();
-    }
+    return this.renderPdf(html);
   }
 
   /**
@@ -495,14 +497,69 @@ export class ReporteEmpresaService {
       .filter((t): t is NonNullable<typeof t> => t != null)
       .map((t) => t.nombre);
 
-    const html = htmlSumatoriaTipos([...normales, ...personalizados], {
-      normales: `VIAJES: ${empresa?.nombre ?? 'TODAS LAS EMPRESAS'} · ${formatearRangoFechas(desde, hasta)}`,
-      titulos: `TÍTULOS: ${nombres.join(' + ')} · ${formatearRangoFechas(desdeTitulos, hastaTitulos)}`,
-      titulo,
-      color,
-      logoUri: this.obtenerLogoDataUri(),
-    });
+    const html = htmlPaginaReporte(
+      htmlResumenTipos(resumirTipos([...normales, ...personalizados]), color, true),
+      {
+        normales: `VIAJES: ${empresa?.nombre ?? 'TODAS LAS EMPRESAS'} · ${formatearRangoFechas(desde, hasta)}`,
+        titulos: `TÍTULOS: ${nombres.join(' + ')} · ${formatearRangoFechas(desdeTitulos, hastaTitulos)}`,
+        titulo,
+        color,
+        logoUri: this.obtenerLogoDataUri(),
+      },
+    );
 
+    return this.renderPdf(html);
+  }
+
+  /**
+   * PDF de una sola hoja: la deuda del intervalo en una tabla única con los
+   * viajes por tipo, los servicios y los abonos, cerrando con el SALDO.
+   */
+  async generarPdfAbonos(empresaId: number, desde: string, hasta: string): Promise<Buffer> {
+    const [empresa, resumen, abonos, servicios] = await Promise.all([
+      this.empresaRepo.findById(empresaId),
+      this.viajeRepo.resumenDeuda(empresaId, desde, hasta),
+      this.abonoRepo.buscar(empresaId, desde, hasta),
+      this.servicioRepo.buscar(empresaId, desde, hasta),
+    ]);
+    if (!empresa) throw new ApiException(404, 'Empresa no encontrada');
+
+    const totalAbonos = round2(abonos.reduce((s, a) => s + Number(a.montoUsd ?? 0), 0));
+    const totalServicios = round2(
+      servicios.reduce((s, x) => s + Number(x.montoUsd ?? 0), 0),
+    );
+    const saldo = round2(resumen.totalUsd + totalServicios - totalAbonos);
+
+    const html = htmlPaginaReporte(
+      htmlTablaDeuda({
+        porTipo: resumen.porTipo,
+        cantidadViajes: resumen.cantidad,
+        totalViajes: resumen.totalUsd,
+        servicios: servicios.map((s) => ({
+          fecha: this.fechaCorta(s.fecha),
+          descripcion: s.descripcion ?? '',
+          monto: Number(s.montoUsd ?? 0),
+        })),
+        totalServicios,
+        abonos: abonos.map((a) => ({
+          fecha: this.fechaCorta(a.fecha),
+          monto: Number(a.montoUsd ?? 0),
+        })),
+        totalAbonos,
+        saldo,
+      }),
+      {
+        normales: `${empresa.nombre} · ${formatearRangoFechas(desde, hasta)}`,
+        titulos: '',
+        titulo: 'Abonos · Deuda acumulada',
+        logoUri: this.obtenerLogoDataUri(),
+      },
+    );
+
+    return this.renderPdf(html);
+  }
+
+  private async renderPdf(html: string): Promise<Buffer> {
     const browser = await lanzarChrome();
     try {
       const page = await browser.newPage();

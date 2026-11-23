@@ -8,6 +8,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { join } from 'path';
 import { Chofer } from './domain/chofer.entity';
 import { Empresa } from './domain/empresa.entity';
+import { Abono } from './domain/abono.entity';
 import { Gasto } from './domain/gasto.entity';
 import { GastoGasoil } from './domain/gasto-gasoil.entity';
 import { GasoilEstacionario } from './domain/gasoil-estacionario.entity';
@@ -24,8 +25,12 @@ import { TituloServicio } from './domain/titulo-servicio.entity';
 import { ServicioEspecial } from './domain/servicio-especial.entity';
 import { Vehiculo } from './domain/vehiculo.entity';
 import { Viaje } from './domain/viaje.entity';
+import { Servicio } from './domain/servicio.entity';
+import { GastoServicio } from './domain/gasto-servicio.entity';
 import { ChoferRepository } from './repo/chofer.repository';
 import { EmpresaRepository } from './repo/empresa.repository';
+import { AbonoRepository } from './repo/abono.repository';
+import { ServicioRepository } from './repo/servicio.repository';
 import { GastoGasoilRepository } from './repo/gasto-gasoil.repository';
 import { GasoilEstacionarioRepository } from './repo/gasoil-estacionario.repository';
 import { GastoImpuestoRepository } from './repo/gasto-impuesto.repository';
@@ -51,9 +56,11 @@ import { IngresosService } from './service/ingresos.service';
 import { ReporteEmpresaService } from './service/reporte-empresa.service';
 import { RelacionReportesService } from './service/relacion-reportes.service';
 import { ServiciosEspecialesService } from './service/servicios-especiales.service';
+import { ServiciosService } from './service/servicios.service';
 import { TursoSyncService } from './service/turso-sync.service';
 import { TotalReparacionService } from './service/total-reparacion.service';
 import { StockGasoilService } from './service/stock-gasoil.service';
+import { ServiciosController } from './web/servicios.controller';
 import { ChoferController } from './web/choferes.controller';
 import { EmpresaController } from './web/empresas.controller';
 import { GastoGasoilController } from './web/gastos-gasoil.controller';
@@ -82,6 +89,9 @@ import { DbSaverService } from './common/db-saver.service';
 import { ApiValidationException } from './web/api-exception';
 
 const ENTIDADES = [
+  Abono,
+  Servicio,
+  GastoServicio,
   Chofer,
   Empresa,
   Gasto,
@@ -127,6 +137,7 @@ const ENTIDADES = [
   ],
   controllers: [
     AbonosController,
+    ServiciosController,
     ChoferController,
     EmpresaController,
     GastoGasoilController,
@@ -150,6 +161,8 @@ const ENTIDADES = [
     SistemaController,
   ],
   providers: [
+    AbonoRepository,
+    ServicioRepository,
     ChoferRepository,
     EmpresaRepository,
     GastoGasoilRepository,
@@ -177,6 +190,7 @@ const ENTIDADES = [
     ReporteEmpresaService,
     RelacionReportesService,
     ServiciosEspecialesService,
+    ServiciosService,
     TursoSyncService,
     TotalReparacionService,
     StockGasoilService,

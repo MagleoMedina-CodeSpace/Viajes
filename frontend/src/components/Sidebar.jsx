@@ -19,6 +19,7 @@ import {
   FiDroplet,
   FiStar,
   FiZap,
+  FiTool,
 } from 'react-icons/fi'
 import { api } from '../api/client.js'
 import Modal from './Modal.jsx'
@@ -259,6 +260,19 @@ export default function Sidebar({ vista, onNavigate, onTasa, onPullCompletado })
             <span className="txt">Abonos</span>
           </span>
           <span className="etiqueta">deuda</span>
+        </button>
+
+        <button
+          type="button"
+          className={`nav-tasa${vista === 'servicios' ? ' activo' : ''}`}
+          onClick={() => onNavigate('servicios')}
+          title="Servicios"
+        >
+          <span className="nav-padre-eti">
+            <FiTool aria-hidden="true" />
+            <span className="txt">Servicios</span>
+          </span>
+          <span className="etiqueta">empresas</span>
         </button>
 
         <button

@@ -157,12 +157,11 @@ export function resumirTipos(viajes: Viaje[]): FilaTipoVehiculo[] {
  * de dinero: sirve al reporte «sin montos», que no debe mostrar importes.
  */
 export function htmlResumenTipos(
-  viajes: Viaje[],
+  filas: FilaTipoVehiculo[],
   color = '#26324a',
   conMonto = true,
   cabeceraHtml = '',
 ): string {
-  const filas = resumirTipos(viajes);
   const totalCantidad = filas.reduce((s, f) => s + f.cantidad, 0);
   const totalMonto = filas.reduce((s, f) => s + f.monto, 0);
   const celdaMonto = (valor: string) => (conMonto ? `<td class="num">${valor}</td>` : '');
@@ -198,24 +197,21 @@ export function htmlResumenTipos(
       </div>`;
 }
 
-export interface SumatoriaTiposHtmlParams {
+export interface PaginaReporteParams {
   /** Texto del apartado de filtros (empresa + rango de fechas). */
   normales: string;
   /** Texto del apartado de títulos (nombres + rango de fechas). */
   titulos: string;
-  /** Título del reporte; por defecto "Sumatoria de viajes realizados". */
+  /** Título del reporte; por defecto el texto de `normales`. */
   titulo?: string;
   color?: string;
   logoUri?: string;
 }
 
-/**
- * PDF de UNA sola hoja: sumatoria del resumen por tipo de vehículo de los
- * viajes filtrados y de los títulos personalizados elegidos, en una tabla.
- */
-export function htmlSumatoriaTipos(
-  viajes: Viaje[],
-  { normales, titulos, titulo, color = '#26324a', logoUri = '' }: SumatoriaTiposHtmlParams,
+/** Hoja de reporte: cabecera con logo + el bloque de contenido recibido. */
+export function htmlPaginaReporte(
+  contenidoHtml: string,
+  { normales, titulos, titulo, color = '#26324a', logoUri = '' }: PaginaReporteParams,
 ): string {
   return `
       <!DOCTYPE html>
@@ -246,6 +242,7 @@ export function htmlSumatoriaTipos(
           .tipos-titulo { margin: 0 0 8px; font-size: 16px; font-weight: bold; color: ${color}; }
           table { border-collapse: collapse; }
           .tabla-tipos { width: 70%; margin-bottom: 6px; }
+          .tabla-tipos.tabla-deuda { width: 100%; }
           .tabla-tipos th, .tabla-tipos td {
             border: 1px solid #c9d2e0;
             font-size: 12px;
@@ -260,11 +257,18 @@ export function htmlSumatoriaTipos(
           }
           .tabla-tipos th.num, .tabla-tipos td.num { text-align: right; white-space: nowrap; }
           .tabla-tipos tbody tr.par td { background: #f4f6fa; }
+          .tabla-tipos tr.seccion td {
+            background: #eef2f8; color: #26324a; font-weight: bold;
+            font-size: 11px; letter-spacing: 0.4px; text-transform: uppercase;
+          }
           .tabla-tipos tr.totales td {
             background: #dde6f5;
             font-size: 12px;
             font-weight: bold;
             border-top: 2px solid #26324a;
+          }
+          .tabla-tipos tr.saldo td {
+            background: #26324a; color: #ffffff; font-size: 13px; font-weight: bold;
           }
           .tabla-tipos td.vacio {
             text-align: center; color: #6b7280; font-style: italic; padding: 14px;
@@ -279,10 +283,95 @@ export function htmlSumatoriaTipos(
           <!-- div class="alcance">${esc(normales)}</div -->
           <!-- div class="alcance">${esc(titulos)}</div -->
         </div>
-        ${htmlResumenTipos(viajes, color, true)}
+        ${contenidoHtml}
       </body>
       </html>
     `;
+}
+
+export interface TablaDeudaParams {
+  porTipo: FilaTipoVehiculo[];
+  cantidadViajes: number;
+  totalViajes: number;
+  /** Servicios del intervalo: solo el monto suma a la deuda. */
+  servicios: { fecha: string; descripcion: string; monto: number }[];
+  totalServicios: number;
+  abonos: { fecha: string; monto: number }[];
+  totalAbonos: number;
+  saldo: number;
+}
+
+/**
+ * Tabla única del PDF de Abonos: viajes por tipo, servicios y abonos en un
+ * solo cuadro con subtotales y el SALDO final. La referencia bancaria no
+ * viaja al PDF.
+ */
+export function htmlTablaDeuda({
+  porTipo,
+  cantidadViajes,
+  totalViajes,
+  servicios,
+  totalServicios,
+  abonos,
+  totalAbonos,
+  saldo,
+}: TablaDeudaParams): string {
+  const par = (i: number) => (i % 2 ? ' class="par"' : '');
+  const seccion = (titulo: string) =>
+    `<tr class="seccion"><td colspan="3">${esc(titulo)}</td></tr>`;
+  const vacio = (texto: string) => `<tr><td colspan="3" class="vacio">${esc(texto)}</td></tr>`;
+
+  const filasViajes = porTipo
+    .map(
+      (f, i) =>
+        `<tr${par(i)}><td>${esc(f.tipo)}</td><td class="num">${f.cantidad}</td>` +
+        `<td class="num">${dolar(f.monto)}</td></tr>`,
+    )
+    .join('');
+  const filasServicios = servicios
+    .map(
+      (f, i) =>
+        `<tr${par(i)}><td>${esc(f.fecha)} · ${esc(f.descripcion)}</td>` +
+        `<td class="num"></td><td class="num">${dolar(f.monto)}</td></tr>`,
+    )
+    .join('');
+  const filasAbonos = abonos
+    .map(
+      (f, i) =>
+        `<tr${par(i)}><td>${esc(f.fecha)}</td><td class="num"></td>` +
+        `<td class="num">${dolar(f.monto)}</td></tr>`,
+    )
+    .join('');
+
+  const cuerpo =
+    seccion('Tipo de vehículo') +
+    (filasViajes || vacio('Sin viajes.')) +
+    `<tr class="totales"><td>TOTAL VIAJES</td><td class="num">${cantidadViajes}</td>` +
+    `<td class="num">${dolar(totalViajes)}</td></tr>` +
+    seccion('Servicios') +
+    (filasServicios || vacio('Sin servicios.')) +
+    `<tr class="totales"><td colspan="2">TOTAL SERVICIOS</td>` +
+    `<td class="num">${dolar(totalServicios)}</td></tr>` +
+    seccion('Abonos') +
+    (filasAbonos || vacio('Sin abonos.')) +
+    `<tr class="totales"><td colspan="2">TOTAL ABONOS</td>` +
+    `<td class="num">${dolar(totalAbonos)}</td></tr>` +
+    `<tr class="saldo"><td colspan="2">SALDO</td><td class="num">${dolar(saldo)}</td></tr>`;
+
+  return `
+      <div class="pagina-tipos">
+      <div class="tipos-titulo">Deuda acumulada</div>
+      <table class="tabla-tipos tabla-deuda">
+        <thead>
+          <tr>
+            <th>CONCEPTO</th>
+            <th class="num">VIAJES</th>
+            <th class="num">MONTO $</th>
+          </tr>
+        </thead>
+        <tbody>${cuerpo}</tbody>
+      </table>
+      </div>`;
 }
 
 /** Bloque «Resumen de gasoil» del PDF: por vehículo + fila TOTAL. */
@@ -537,7 +626,7 @@ export function htmlViajes(viajes: Viaje[], opts: OpcionesViajes = {}): string {
           <tbody>${cuerpoHtml}</tbody>
         </table>
         ${opts.resumen ? htmlResumenGasoil(opts.resumen, cabeceraHtml, tituloPersonalizado ?? 'todos los vehículos') : ''}
-        ${htmlResumenTipos(viajes, color, true, cabeceraHtml)}
+        ${htmlResumenTipos(resumirTipos(viajes), color, true, cabeceraHtml)}
         <div class="pie">${pieTexto}</div>
       </body>
       </html>

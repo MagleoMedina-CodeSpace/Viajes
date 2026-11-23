@@ -1,5 +1,7 @@
 import { Chofer } from '../domain/chofer.entity';
 import { Empresa } from '../domain/empresa.entity';
+import { Abono } from '../domain/abono.entity';
+import { Servicio } from '../domain/servicio.entity';
 import { Gasto } from '../domain/gasto.entity';
 import { GastoGasoil } from '../domain/gasto-gasoil.entity';
 import { GasoilEstacionario } from '../domain/gasoil-estacionario.entity';
@@ -16,7 +18,7 @@ import { TituloServicio } from '../domain/titulo-servicio.entity';
 import { ServicioEspecial } from '../domain/servicio-especial.entity';
 import { Vehiculo } from '../domain/vehiculo.entity';
 import { Viaje } from '../domain/viaje.entity';
-import { toIsoDate, toIsoDateTime } from './dates';
+import { toIsoDate, toIsoDateTime, round2 } from './dates';
 
 const num = (value: any): number | undefined =>
   value == null ? undefined : Number(value);
@@ -161,6 +163,37 @@ export function gasoilEstacionarioJson(g: GasoilEstacionario) {
     litros: num(g.litros),
     referencia: text(g.referencia),
     motivo: text(g.motivo),
+  };
+}
+
+export function servicioJson(s: Servicio) {
+  const gastos = (s.gastos ?? []).slice().sort((a, b) => a.id - b.id);
+  const totalGastosBs = round2(gastos.reduce((t, g) => t + Number(g.monto || 0), 0));
+  const tasa = Number(s.tasa || 0);
+  return {
+    id: s.id,
+    empresa: s.empresa ? empresaJson(s.empresa) : undefined,
+    fecha: s.fecha == null ? undefined : toIsoDate(s.fecha),
+    descripcion: text(s.descripcion),
+    montoUsd: num(s.montoUsd),
+    tasa: num(s.tasa),
+    gastos: gastos.map((g) => ({
+      id: g.id,
+      monto: num(g.monto),
+      descripcion: text(g.descripcion),
+    })),
+    totalGastosBs,
+    totalGastosUsd: tasa > 0 ? round2(totalGastosBs / tasa) : 0,
+  };
+}
+
+export function abonoJson(a: Abono) {
+  return {
+    id: a.id,
+    fecha: a.fecha == null ? undefined : toIsoDate(a.fecha),
+    empresa: a.empresa ? empresaJson(a.empresa) : undefined,
+    referencia: text(a.referencia),
+    montoUsd: num(a.montoUsd),
   };
 }
 

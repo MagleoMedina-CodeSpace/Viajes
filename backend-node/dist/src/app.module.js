@@ -17,6 +17,7 @@ const config_1 = require("@nestjs/config");
 const path_1 = require("path");
 const chofer_entity_1 = require("./domain/chofer.entity");
 const empresa_entity_1 = require("./domain/empresa.entity");
+const abono_entity_1 = require("./domain/abono.entity");
 const gasto_entity_1 = require("./domain/gasto.entity");
 const gasto_gasoil_entity_1 = require("./domain/gasto-gasoil.entity");
 const gasoil_estacionario_entity_1 = require("./domain/gasoil-estacionario.entity");
@@ -33,8 +34,12 @@ const titulo_servicio_entity_1 = require("./domain/titulo-servicio.entity");
 const servicio_especial_entity_1 = require("./domain/servicio-especial.entity");
 const vehiculo_entity_1 = require("./domain/vehiculo.entity");
 const viaje_entity_1 = require("./domain/viaje.entity");
+const servicio_entity_1 = require("./domain/servicio.entity");
+const gasto_servicio_entity_1 = require("./domain/gasto-servicio.entity");
 const chofer_repository_1 = require("./repo/chofer.repository");
 const empresa_repository_1 = require("./repo/empresa.repository");
+const abono_repository_1 = require("./repo/abono.repository");
+const servicio_repository_1 = require("./repo/servicio.repository");
 const gasto_gasoil_repository_1 = require("./repo/gasto-gasoil.repository");
 const gasoil_estacionario_repository_1 = require("./repo/gasoil-estacionario.repository");
 const gasto_impuesto_repository_1 = require("./repo/gasto-impuesto.repository");
@@ -60,9 +65,11 @@ const ingresos_service_1 = require("./service/ingresos.service");
 const reporte_empresa_service_1 = require("./service/reporte-empresa.service");
 const relacion_reportes_service_1 = require("./service/relacion-reportes.service");
 const servicios_especiales_service_1 = require("./service/servicios-especiales.service");
+const servicios_service_1 = require("./service/servicios.service");
 const turso_sync_service_1 = require("./service/turso-sync.service");
 const total_reparacion_service_1 = require("./service/total-reparacion.service");
 const stock_gasoil_service_1 = require("./service/stock-gasoil.service");
+const servicios_controller_1 = require("./web/servicios.controller");
 const choferes_controller_1 = require("./web/choferes.controller");
 const empresas_controller_1 = require("./web/empresas.controller");
 const gastos_gasoil_controller_1 = require("./web/gastos-gasoil.controller");
@@ -90,6 +97,9 @@ const json_nonnull_interceptor_1 = require("./common/json-nonnull.interceptor");
 const db_saver_service_1 = require("./common/db-saver.service");
 const api_exception_1 = require("./web/api-exception");
 const ENTIDADES = [
+    abono_entity_1.Abono,
+    servicio_entity_1.Servicio,
+    gasto_servicio_entity_1.GastoServicio,
     chofer_entity_1.Chofer,
     empresa_entity_1.Empresa,
     gasto_entity_1.Gasto,
@@ -135,6 +145,7 @@ exports.AppModule = AppModule = __decorate([
         ],
         controllers: [
             abonos_controller_1.AbonosController,
+            servicios_controller_1.ServiciosController,
             choferes_controller_1.ChoferController,
             empresas_controller_1.EmpresaController,
             gastos_gasoil_controller_1.GastoGasoilController,
@@ -158,6 +169,8 @@ exports.AppModule = AppModule = __decorate([
             sistema_controller_1.SistemaController,
         ],
         providers: [
+            abono_repository_1.AbonoRepository,
+            servicio_repository_1.ServicioRepository,
             chofer_repository_1.ChoferRepository,
             empresa_repository_1.EmpresaRepository,
             gasto_gasoil_repository_1.GastoGasoilRepository,
@@ -185,6 +198,7 @@ exports.AppModule = AppModule = __decorate([
             reporte_empresa_service_1.ReporteEmpresaService,
             relacion_reportes_service_1.RelacionReportesService,
             servicios_especiales_service_1.ServiciosEspecialesService,
+            servicios_service_1.ServiciosService,
             turso_sync_service_1.TursoSyncService,
             total_reparacion_service_1.TotalReparacionService,
             stock_gasoil_service_1.StockGasoilService,

@@ -16,7 +16,6 @@ export default function Viajes() {
   const [hasta, setHasta] = useState('')
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
-  const [desglose, setDesglose] = useState(null)
   const [sinViajes, setSinViajes] = useState(false)
   const [porEliminar, setPorEliminar] = useState(null)
   // Viaje que se edita en un modal, sin salir de la vista de viajes.
@@ -83,10 +82,6 @@ export default function Viajes() {
   const totalPaginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA))
   const paginaSegura = Math.min(pagina, totalPaginas - 1)
   const filas = lista.slice(paginaSegura * POR_PAGINA, (paginaSegura + 1) * POR_PAGINA)
-
-  function sumarGastos(viaje) {
-    return (viaje.gastos || []).reduce((suma, g) => suma + (Number(g.monto) || 0), 0)
-  }
 
   return (
     <div className="vista ancha">
@@ -176,16 +171,9 @@ export default function Viajes() {
                 <tr>
                   <th className="centro">Acciones</th>
                   <th>Inicio</th>
-                  <th>Fin</th>
-                  <th>Empresa</th>
+                  <th>Tipo vehículo</th>
                   <th>Chofer</th>
                   <th>Carga</th>
-                  <th>Salida</th>
-                  <th>Llegada</th>
-                  <th className="derecha">Litros</th>
-                  <th className="derecha">Gastos varios</th>
-                  <th className="derecha">Total BS</th>
-                  <th className="derecha">Tasa</th>
                   <th className="derecha">Total $</th>
                 </tr>
               </thead>
@@ -205,31 +193,11 @@ export default function Viajes() {
                       </button>
                     </td>
                     <td>{fecha(viaje.fechaInicio)}</td>
-                    <td>{fecha(viaje.fechaFin)}</td>
-                    <td>{viaje.empresa?.nombre || 'Sin empresa'}</td>
+                    <td>{viaje.vehiculo?.tipo || '—'}</td>
                     <td>
                       {viaje.chofer.nombre} {viaje.chofer.apellido}
                     </td>
                     <td>{viaje.carga}</td>
-                    <td>{viaje.puntoSalida?.nombre || '—'}</td>
-                    <td>{viaje.puntoLlegada?.nombre || '—'}</td>
-                    <td className="derecha">{money(viaje.litros)}</td>
-                    <td className="derecha">
-                      {(viaje.gastos || []).length > 0 ? (
-                        <button
-                          type="button"
-                          className="celda-link"
-                          onClick={() => setDesglose(viaje)}
-                          title="Ver desglose de gastos varios"
-                        >
-                          {money(sumarGastos(viaje))}
-                        </button>
-                      ) : (
-                        <span>{money(0)}</span>
-                      )}
-                    </td>
-                    <td className="derecha">{money(viaje.totalBs)}</td>
-                    <td className="derecha">{money(viaje.tasa)}</td>
                     <td className="derecha">{money(viaje.totalUsd)}</td>
                   </tr>
                 ))}
@@ -260,39 +228,6 @@ export default function Viajes() {
             </div>
           )}
         </section>
-      )}
-
-      {desglose && (
-        <Modal titulo="Desglose de gastos varios" onClose={() => setDesglose(null)}>
-          <p className="ayuda">
-            Viaje del {fecha(desglose.fechaInicio)} al {fecha(desglose.fechaFin)} · {desglose.chofer.nombre}{' '}
-            {desglose.chofer.apellido}
-          </p>
-          <div className="tabla-envoltura">
-            <table className="tabla">
-              <thead>
-                <tr>
-                  <th>Descripción</th>
-                  <th className="derecha">Monto (Bs)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(desglose.gastos || []).map((g, i) => (
-                  <tr key={g.id ?? i}>
-                    <td>{g.descripcion}</td>
-                    <td className="derecha">{money(g.monto)}</td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <th>Total</th>
-                  <th className="derecha">{money(sumarGastos(desglose))} Bs</th>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        </Modal>
       )}
 
       {sinViajes && (

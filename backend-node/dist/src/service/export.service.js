@@ -45,7 +45,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.ExportService = exports.ordenarPorFechaAscendente = void 0;
 exports.resumirTipos = resumirTipos;
 exports.htmlResumenTipos = htmlResumenTipos;
-exports.htmlSumatoriaTipos = htmlSumatoriaTipos;
+exports.htmlPaginaReporte = htmlPaginaReporte;
+exports.htmlTablaDeuda = htmlTablaDeuda;
 exports.htmlResumenGasoil = htmlResumenGasoil;
 exports.htmlViajes = htmlViajes;
 const common_1 = require("@nestjs/common");
@@ -146,8 +147,7 @@ function resumirTipos(viajes) {
         return a.tipo.localeCompare(b.tipo, 'es');
     });
 }
-function htmlResumenTipos(viajes, color = '#26324a', conMonto = true, cabeceraHtml = '') {
-    const filas = resumirTipos(viajes);
+function htmlResumenTipos(filas, color = '#26324a', conMonto = true, cabeceraHtml = '') {
     const totalCantidad = filas.reduce((s, f) => s + f.cantidad, 0);
     const totalMonto = filas.reduce((s, f) => s + f.monto, 0);
     const celdaMonto = (valor) => (conMonto ? `<td class="num">${valor}</td>` : '');
@@ -180,7 +180,7 @@ function htmlResumenTipos(viajes, color = '#26324a', conMonto = true, cabeceraHt
       </table>
       </div>`;
 }
-function htmlSumatoriaTipos(viajes, { normales, titulos, titulo, color = '#26324a', logoUri = '' }) {
+function htmlPaginaReporte(contenidoHtml, { normales, titulos, titulo, color = '#26324a', logoUri = '' }) {
     return `
       <!DOCTYPE html>
       <html lang="es">
@@ -210,6 +210,7 @@ function htmlSumatoriaTipos(viajes, { normales, titulos, titulo, color = '#26324
           .tipos-titulo { margin: 0 0 8px; font-size: 16px; font-weight: bold; color: ${color}; }
           table { border-collapse: collapse; }
           .tabla-tipos { width: 70%; margin-bottom: 6px; }
+          .tabla-tipos.tabla-deuda { width: 100%; }
           .tabla-tipos th, .tabla-tipos td {
             border: 1px solid #c9d2e0;
             font-size: 12px;
@@ -224,11 +225,18 @@ function htmlSumatoriaTipos(viajes, { normales, titulos, titulo, color = '#26324
           }
           .tabla-tipos th.num, .tabla-tipos td.num { text-align: right; white-space: nowrap; }
           .tabla-tipos tbody tr.par td { background: #f4f6fa; }
+          .tabla-tipos tr.seccion td {
+            background: #eef2f8; color: #26324a; font-weight: bold;
+            font-size: 11px; letter-spacing: 0.4px; text-transform: uppercase;
+          }
           .tabla-tipos tr.totales td {
             background: #dde6f5;
             font-size: 12px;
             font-weight: bold;
             border-top: 2px solid #26324a;
+          }
+          .tabla-tipos tr.saldo td {
+            background: #26324a; color: #ffffff; font-size: 13px; font-weight: bold;
           }
           .tabla-tipos td.vacio {
             text-align: center; color: #6b7280; font-style: italic; padding: 14px;
@@ -243,10 +251,54 @@ function htmlSumatoriaTipos(viajes, { normales, titulos, titulo, color = '#26324
           <!-- div class="alcance">${esc(normales)}</div -->
           <!-- div class="alcance">${esc(titulos)}</div -->
         </div>
-        ${htmlResumenTipos(viajes, color, true)}
+        ${contenidoHtml}
       </body>
       </html>
     `;
+}
+function htmlTablaDeuda({ porTipo, cantidadViajes, totalViajes, servicios, totalServicios, abonos, totalAbonos, saldo, }) {
+    const par = (i) => (i % 2 ? ' class="par"' : '');
+    const seccion = (titulo) => `<tr class="seccion"><td colspan="3">${esc(titulo)}</td></tr>`;
+    const vacio = (texto) => `<tr><td colspan="3" class="vacio">${esc(texto)}</td></tr>`;
+    const filasViajes = porTipo
+        .map((f, i) => `<tr${par(i)}><td>${esc(f.tipo)}</td><td class="num">${f.cantidad}</td>` +
+        `<td class="num">${dolar(f.monto)}</td></tr>`)
+        .join('');
+    const filasServicios = servicios
+        .map((f, i) => `<tr${par(i)}><td>${esc(f.fecha)} · ${esc(f.descripcion)}</td>` +
+        `<td class="num"></td><td class="num">${dolar(f.monto)}</td></tr>`)
+        .join('');
+    const filasAbonos = abonos
+        .map((f, i) => `<tr${par(i)}><td>${esc(f.fecha)}</td><td class="num"></td>` +
+        `<td class="num">${dolar(f.monto)}</td></tr>`)
+        .join('');
+    const cuerpo = seccion('Tipo de vehículo') +
+        (filasViajes || vacio('Sin viajes.')) +
+        `<tr class="totales"><td>TOTAL VIAJES</td><td class="num">${cantidadViajes}</td>` +
+        `<td class="num">${dolar(totalViajes)}</td></tr>` +
+        seccion('Servicios') +
+        (filasServicios || vacio('Sin servicios.')) +
+        `<tr class="totales"><td colspan="2">TOTAL SERVICIOS</td>` +
+        `<td class="num">${dolar(totalServicios)}</td></tr>` +
+        seccion('Abonos') +
+        (filasAbonos || vacio('Sin abonos.')) +
+        `<tr class="totales"><td colspan="2">TOTAL ABONOS</td>` +
+        `<td class="num">${dolar(totalAbonos)}</td></tr>` +
+        `<tr class="saldo"><td colspan="2">SALDO</td><td class="num">${dolar(saldo)}</td></tr>`;
+    return `
+      <div class="pagina-tipos">
+      <div class="tipos-titulo">Deuda acumulada</div>
+      <table class="tabla-tipos tabla-deuda">
+        <thead>
+          <tr>
+            <th>CONCEPTO</th>
+            <th class="num">VIAJES</th>
+            <th class="num">MONTO $</th>
+          </tr>
+        </thead>
+        <tbody>${cuerpo}</tbody>
+      </table>
+      </div>`;
 }
 function htmlResumenGasoil(resumen, cabeceraHtml = '', etiqueta = 'todos los vehículos') {
     const bs = (valor) => `Bs ${(0, dates_1.money)(valor)}`;
@@ -466,7 +518,7 @@ function htmlViajes(viajes, opts = {}) {
           <tbody>${cuerpoHtml}</tbody>
         </table>
         ${opts.resumen ? htmlResumenGasoil(opts.resumen, cabeceraHtml, tituloPersonalizado ?? 'todos los vehículos') : ''}
-        ${htmlResumenTipos(viajes, color, true, cabeceraHtml)}
+        ${htmlResumenTipos(resumirTipos(viajes), color, true, cabeceraHtml)}
         <div class="pie">${pieTexto}</div>
       </body>
       </html>

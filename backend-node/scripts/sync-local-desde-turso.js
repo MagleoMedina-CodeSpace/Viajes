@@ -49,6 +49,9 @@ const ORDEN_TABLAS = [
   'gastos_gasoil',
   'gasoil_estacionario',
   'ingresos',
+  'abonos',
+  'servicios',
+  'gastos_servicio',
 ];
 
 const citar = (nombre) => `"${String(nombre).replace(/"/g, '""')}"`;

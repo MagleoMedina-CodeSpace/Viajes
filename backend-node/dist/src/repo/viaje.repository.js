@@ -118,22 +118,47 @@ let ViajeRepository = class ViajeRepository {
         return qb.getMany();
     }
     async resumenDeuda(empresaId, desde, hasta) {
-        const fila = await this.repo
+        const filas = await this.repo
             .createQueryBuilder('v')
-            .select('COALESCE(SUM(v.monto_viaje), 0)', 'total')
+            .leftJoin('v.vehiculo', 'vehiculo')
+            .select(`CASE WHEN v.vehiculo_id IS NULL THEN 'Sin vehículo'
+              ELSE COALESCE(NULLIF(TRIM(vehiculo.tipo), ''), 'Sin tipo') END`, 'tipo')
             .addSelect('COUNT(v.id)', 'cantidad')
+            .addSelect('COALESCE(SUM(v.monto_viaje), 0)', 'monto')
             .addSelect('COALESCE(SUM(CASE WHEN v.titulo_viaje_id IS NULL THEN 0 ELSE 1 END), 0)', 'personalizados')
             .where('v.empresa_id = :empresaId', { empresaId })
             .andWhere('v.fechaInicio BETWEEN :desde AND :hasta', {
             desde: (0, dates_1.dateOnlyToMillis)(desde),
             hasta: (0, dates_1.dateOnlyToMillis)(hasta),
         })
-            .getRawOne();
+            .groupBy('tipo')
+            .orderBy('tipo', 'ASC')
+            .getRawMany();
+        const porTipo = filas.map((f) => ({
+            tipo: f.tipo,
+            cantidad: Number(f.cantidad),
+            monto: (0, dates_1.round2)(Number(f.monto)),
+        }));
         return {
-            totalUsd: (0, dates_1.round2)(Number(fila?.total ?? 0)),
-            cantidad: Number(fila?.cantidad ?? 0),
-            cantidadPersonalizados: Number(fila?.personalizados ?? 0),
+            totalUsd: (0, dates_1.round2)(porTipo.reduce((s, f) => s + f.monto, 0)),
+            cantidad: porTipo.reduce((s, f) => s + f.cantidad, 0),
+            cantidadPersonalizados: filas.reduce((s, f) => s + Number(f.personalizados), 0),
+            porTipo,
         };
+    }
+    async titulosDelRango(empresaId, desde, hasta) {
+        const filas = await this.repo
+            .createQueryBuilder('v')
+            .innerJoin('v.tituloViaje', 'titulo')
+            .select('DISTINCT titulo.nombre', 'nombre')
+            .where('v.empresa_id = :empresaId', { empresaId })
+            .andWhere('v.fechaInicio BETWEEN :desde AND :hasta', {
+            desde: (0, dates_1.dateOnlyToMillis)(desde),
+            hasta: (0, dates_1.dateOnlyToMillis)(hasta),
+        })
+            .orderBy('nombre', 'ASC')
+            .getRawMany();
+        return filas.map((f) => f.nombre).filter(Boolean);
     }
     findById(id) {
         return this.repo.findOne({ where: { id }, relations: RELATIONS });

@@ -71,6 +71,39 @@ const COLUMNAS: ColumnaNueva[] = [
       total_menos_gastos real NOT NULL DEFAULT 0
     )`,
   },
+  {
+    tabla: 'abonos',
+    columna: 'id',
+    ddl: `CREATE TABLE IF NOT EXISTS abonos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      empresa_id bigint NULL REFERENCES empresas(id),
+      fecha integer NOT NULL,
+      referencia varchar(100) NOT NULL DEFAULT '',
+      monto_usd real NOT NULL DEFAULT 0
+    )`,
+  },
+  {
+    tabla: 'servicios',
+    columna: 'id',
+    ddl: `CREATE TABLE IF NOT EXISTS servicios (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      empresa_id bigint NULL REFERENCES empresas(id),
+      fecha integer NOT NULL,
+      descripcion varchar(200) NOT NULL DEFAULT '',
+      monto_usd real NOT NULL DEFAULT 0,
+      tasa real NOT NULL DEFAULT 0
+    )`,
+  },
+  {
+    tabla: 'gastos_servicio',
+    columna: 'id',
+    ddl: `CREATE TABLE IF NOT EXISTS gastos_servicio (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      servicio_id bigint NOT NULL REFERENCES servicios(id),
+      monto real NOT NULL DEFAULT 0,
+      descripcion varchar(200) NULL
+    )`,
+  },
 ];
 
 /**

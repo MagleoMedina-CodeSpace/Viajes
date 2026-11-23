@@ -22,11 +22,13 @@ const gastos_gasoil_service_1 = require("../service/gastos-gasoil.service");
 const gasoil_estacionario_service_1 = require("../service/gasoil-estacionario.service");
 const ingresos_service_1 = require("../service/ingresos.service");
 const servicios_especiales_service_1 = require("../service/servicios-especiales.service");
+const servicios_service_1 = require("../service/servicios.service");
 const relacion_reportes_service_1 = require("../service/relacion-reportes.service");
 const empresa_repository_1 = require("../repo/empresa.repository");
 const titulo_viaje_repository_1 = require("../repo/titulo-viaje.repository");
 const api_exception_1 = require("./api-exception");
 const COLOR_SEGURO = /^#[0-9a-fA-F]{6}$/;
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 function colorDe(color, porDefecto) {
     return color && COLOR_SEGURO.test(color) ? color.toLowerCase() : porDefecto;
 }
@@ -39,7 +41,7 @@ function slug(texto) {
         .toLowerCase() || 'documento';
 }
 function fechaArchivo(valor, porDefecto) {
-    return valor && /^\d{4}-\d{2}-\d{2}$/.test(valor) ? valor : porDefecto;
+    return valor && FECHA.test(valor) ? valor : porDefecto;
 }
 let ExportController = class ExportController {
     servicio;
@@ -53,7 +55,8 @@ let ExportController = class ExportController {
     ingresosServicio;
     relacionServicio;
     serviciosEspeciales;
-    constructor(servicio, reporteServicio, empresaRepo, tituloViajeRepo, gastosServicio, impuestosServicio, gasoilServicio, estacionarioServicio, ingresosServicio, relacionServicio, serviciosEspeciales) {
+    serviciosServicio;
+    constructor(servicio, reporteServicio, empresaRepo, tituloViajeRepo, gastosServicio, impuestosServicio, gasoilServicio, estacionarioServicio, ingresosServicio, relacionServicio, serviciosEspeciales, serviciosServicio) {
         this.servicio = servicio;
         this.reporteServicio = reporteServicio;
         this.empresaRepo = empresaRepo;
@@ -65,6 +68,7 @@ let ExportController = class ExportController {
         this.ingresosServicio = ingresosServicio;
         this.relacionServicio = relacionServicio;
         this.serviciosEspeciales = serviciosEspeciales;
+        this.serviciosServicio = serviciosServicio;
     }
     async nombre(empresaId, prefijo, desde, hasta) {
         const empresa = empresaId != null ? await this.empresaRepo.findById(empresaId) : null;
@@ -195,6 +199,33 @@ let ExportController = class ExportController {
             color: colorDe(color, '#26324a'),
         });
         const nombre = `sumatoria_viajes_${fechaArchivo(desde, 'inicio')}_${fechaArchivo(hasta, 'hoy')}`;
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="${nombre}.pdf"`);
+        res.setHeader('Content-Length', String(buffer.length));
+        res.end(buffer);
+    }
+    async abonos(res, empresaId, desde, hasta) {
+        const idEmpresa = Number(empresaId);
+        if (!Number.isFinite(idEmpresa) || idEmpresa <= 0) {
+            throw new api_exception_1.ApiException(400, 'Seleccione una empresa');
+        }
+        if (!desde || !hasta || !FECHA.test(desde) || !FECHA.test(hasta)) {
+            throw new api_exception_1.ApiException(400, 'Indique la fecha de inicio y la fecha de fin');
+        }
+        if (hasta < desde) {
+            throw new api_exception_1.ApiException(400, 'La fecha de fin no puede ser anterior a la de inicio');
+        }
+        const buffer = await this.reporteServicio.generarPdfAbonos(idEmpresa, desde, hasta);
+        const nombre = await this.nombre(idEmpresa, 'abonos', desde, hasta);
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="${nombre}.pdf"`);
+        res.setHeader('Content-Length', String(buffer.length));
+        res.end(buffer);
+    }
+    async servicios(res, empresaId, desde, hasta, texto) {
+        const idEmpresa = empresaId ? Number(empresaId) : null;
+        const buffer = await this.serviciosServicio.crearPdf(idEmpresa, desde, hasta, texto);
+        const nombre = await this.nombre(idEmpresa, 'servicios', desde, hasta);
         res.setHeader('Content-Type', 'application/pdf');
         res.setHeader('Content-Disposition', `attachment; filename="${nombre}.pdf"`);
         res.setHeader('Content-Length', String(buffer.length));
@@ -406,6 +437,27 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], ExportController.prototype, "sumatoriaTipos", null);
 __decorate([
+    (0, common_1.Get)('abonos'),
+    __param(0, (0, common_1.Res)()),
+    __param(1, (0, common_1.Query)('empresaId')),
+    __param(2, (0, common_1.Query)('desde')),
+    __param(3, (0, common_1.Query)('hasta')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, String]),
+    __metadata("design:returntype", Promise)
+], ExportController.prototype, "abonos", null);
+__decorate([
+    (0, common_1.Get)('servicios'),
+    __param(0, (0, common_1.Res)()),
+    __param(1, (0, common_1.Query)('empresaId')),
+    __param(2, (0, common_1.Query)('desde')),
+    __param(3, (0, common_1.Query)('hasta')),
+    __param(4, (0, common_1.Query)('texto')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, String, String]),
+    __metadata("design:returntype", Promise)
+], ExportController.prototype, "servicios", null);
+__decorate([
     (0, common_1.Get)('privados/reporte'),
     __param(0, (0, common_1.Res)()),
     __param(1, (0, common_1.Query)('empresaId')),
@@ -518,6 +570,7 @@ exports.ExportController = ExportController = __decorate([
         gasoil_estacionario_service_1.GasoilEstacionarioService,
         ingresos_service_1.IngresosService,
         relacion_reportes_service_1.RelacionReportesService,
-        servicios_especiales_service_1.ServiciosEspecialesService])
+        servicios_especiales_service_1.ServiciosEspecialesService,
+        servicios_service_1.ServiciosService])
 ], ExportController);
 //# sourceMappingURL=export.controller.js.map
