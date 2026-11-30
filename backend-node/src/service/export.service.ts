@@ -204,6 +204,8 @@ export interface PaginaReporteParams {
   titulos: string;
   /** Título del reporte; por defecto el texto de `normales`. */
   titulo?: string;
+  /** Línea corta bajo el título (p. ej. el rango de fechas). */
+  subtitulo?: string;
   color?: string;
   logoUri?: string;
 }
@@ -211,7 +213,7 @@ export interface PaginaReporteParams {
 /** Hoja de reporte: cabecera con logo + el bloque de contenido recibido. */
 export function htmlPaginaReporte(
   contenidoHtml: string,
-  { normales, titulos, titulo, color = '#26324a', logoUri = '' }: PaginaReporteParams,
+  { normales, titulos, titulo, subtitulo, color = '#26324a', logoUri = '' }: PaginaReporteParams,
 ): string {
   return `
       <!DOCTYPE html>
@@ -280,6 +282,7 @@ export function htmlPaginaReporte(
           ${logoUri ? `<img class="logo-centrado" src="${logoUri}" alt="Logo" />` : ''}
           <div class="slogan">Sin pausa, sin excusas, sin limites</div>
           <div class="titulo-reporte">${esc(titulo?.trim() || normales)}</div>
+          ${subtitulo ? `<div class="alcance">${esc(subtitulo)}</div>` : ''}
           <!-- div class="alcance">${esc(normales)}</div -->
           <!-- div class="alcance">${esc(titulos)}</div -->
         </div>
@@ -352,6 +355,8 @@ export function htmlTablaDeuda({
     (filasServicios || vacio('Sin servicios.')) +
     `<tr class="totales"><td colspan="2">TOTAL SERVICIOS</td>` +
     `<td class="num">${dolar(totalServicios)}</td></tr>` +
+    `<tr class="totales"><td colspan="2">TOTAL DEUDA (VIAJES + SERVICIOS)</td>` +
+    `<td class="num">${dolar(round2(totalViajes + totalServicios))}</td></tr>` +
     seccion('Abonos') +
     (filasAbonos || vacio('Sin abonos.')) +
     `<tr class="totales"><td colspan="2">TOTAL ABONOS</td>` +

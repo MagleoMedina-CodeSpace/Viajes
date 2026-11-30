@@ -180,7 +180,7 @@ function htmlResumenTipos(filas, color = '#26324a', conMonto = true, cabeceraHtm
       </table>
       </div>`;
 }
-function htmlPaginaReporte(contenidoHtml, { normales, titulos, titulo, color = '#26324a', logoUri = '' }) {
+function htmlPaginaReporte(contenidoHtml, { normales, titulos, titulo, subtitulo, color = '#26324a', logoUri = '' }) {
     return `
       <!DOCTYPE html>
       <html lang="es">
@@ -248,6 +248,7 @@ function htmlPaginaReporte(contenidoHtml, { normales, titulos, titulo, color = '
           ${logoUri ? `<img class="logo-centrado" src="${logoUri}" alt="Logo" />` : ''}
           <div class="slogan">Sin pausa, sin excusas, sin limites</div>
           <div class="titulo-reporte">${esc(titulo?.trim() || normales)}</div>
+          ${subtitulo ? `<div class="alcance">${esc(subtitulo)}</div>` : ''}
           <!-- div class="alcance">${esc(normales)}</div -->
           <!-- div class="alcance">${esc(titulos)}</div -->
         </div>
@@ -280,6 +281,8 @@ function htmlTablaDeuda({ porTipo, cantidadViajes, totalViajes, servicios, total
         (filasServicios || vacio('Sin servicios.')) +
         `<tr class="totales"><td colspan="2">TOTAL SERVICIOS</td>` +
         `<td class="num">${dolar(totalServicios)}</td></tr>` +
+        `<tr class="totales"><td colspan="2">TOTAL DEUDA (VIAJES + SERVICIOS)</td>` +
+        `<td class="num">${dolar((0, dates_1.round2)(totalViajes + totalServicios))}</td></tr>` +
         seccion('Abonos') +
         (filasAbonos || vacio('Sin abonos.')) +
         `<tr class="totales"><td colspan="2">TOTAL ABONOS</td>` +

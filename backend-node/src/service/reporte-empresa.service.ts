@@ -551,20 +551,43 @@ export class ReporteEmpresaService {
       {
         normales: `${empresa.nombre} · ${formatearRangoFechas(desde, hasta)}`,
         titulos: '',
-        titulo: 'Abonos · Deuda acumulada',
+        titulo: `Deuda acumulada ${empresa.nombre}`,
+        subtitulo: formatearRangoFechas(desde, hasta),
         logoUri: this.obtenerLogoDataUri(),
       },
     );
 
-    return this.renderPdf(html);
+    return this.renderPdf(html, true);
   }
 
-  private async renderPdf(html: string): Promise<Buffer> {
+  /**
+   * Alto útil de una hoja letter landscape con márgenes de 10 mm, en px CSS.
+   * 215,9 mm de alto − 20 mm de márgenes, a 96 dpi.
+   */
+  private static readonly ALTO_UTIL_PX = Math.floor(((215.9 - 20) / 25.4) * 96);
+
+  private async renderPdf(html: string, unaHoja = false): Promise<Buffer> {
     const browser = await lanzarChrome();
     try {
       const page = await browser.newPage();
       await page.setContent(html, { waitUntil: 'load' });
-      const pdfUint8 = await page.pdf({ printBackground: true, preferCSSPageSize: true });
+      const opciones: Parameters<typeof page.pdf>[0] = {
+        printBackground: true,
+        preferCSSPageSize: true,
+      };
+      if (unaHoja) {
+        const alto = (await page.evaluate(
+          () => document.documentElement.scrollHeight,
+        )) as number;
+        if (alto > ReporteEmpresaService.ALTO_UTIL_PX) {
+          // Adaptativo: reduce letra e interlineado lo justo para una hoja.
+          opciones.scale = Math.max(
+            0.5,
+            (ReporteEmpresaService.ALTO_UTIL_PX / alto) * 0.98,
+          );
+        }
+      }
+      const pdfUint8 = await page.pdf(opciones);
       return Buffer.from(pdfUint8);
     } finally {
       await browser.close();

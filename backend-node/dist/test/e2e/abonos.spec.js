@@ -159,8 +159,12 @@ describe('Abonos: deuda acumulada', () => {
         const parsed = await pdfParse(r.body);
         const texto = parsed.text;
         expect(parsed.numpages).toBe(1);
+        expect(texto).toMatch(/deuda acumulada abonos test/i);
+        expect(texto).toMatch(/01\/05 al 31\/05\/26/i);
         expect(texto).toMatch(/tipo de vehículo/i);
         expect(texto).toMatch(/servicios/i);
+        expect(texto).toMatch(/total deuda/i);
+        expect(texto).toContain('$ 190,00');
         expect(texto).toMatch(/saldo/i);
         expect(texto).toContain('$ 140,00');
         expect(texto).not.toMatch(/viajes normales/i);
@@ -200,9 +204,30 @@ describe('Abonos: deuda acumulada', () => {
         expect(parsed.numpages).toBe(1);
         const texto = parsed.text;
         expect(texto).toMatch(/servicio de prueba/i);
+        expect(texto).toMatch(/total deuda/i);
         expect(texto).toContain('$ 260,00');
         expect(texto).not.toContain('Gasto interno');
         await request(server()).delete(`/api/servicios/${servicio.body.id}`).expect(200);
+    });
+    it('con muchas filas reduce el tamaño y sigue en una sola hoja', async () => {
+        for (let i = 0; i < 30; i++) {
+            await request(server())
+                .post('/api/servicios')
+                .send({
+                empresaId: idEmpresa,
+                fecha: '2026-05-21',
+                descripcion: `Servicio ${i + 1}`,
+                montoUsd: 10,
+                tasa: 100,
+            })
+                .expect(200);
+        }
+        const r = await descargar(server(), `/api/export/abonos?empresaId=${idEmpresa}&desde=2026-05-01&hasta=2026-05-31`);
+        expect(r.status).toBe(200);
+        const parsed = await pdfParse(r.body);
+        expect(parsed.numpages).toBe(1);
+        expect(parsed.text).toMatch(/deuda acumulada abonos test/i);
+        expect(parsed.text).toMatch(/total deuda/i);
     });
     it('valida empresa y fechas del PDF de abonos', async () => {
         expect((await descargar(server(), '/api/export/abonos?desde=2026-05-01&hasta=2026-05-31')).status).toBe(400);

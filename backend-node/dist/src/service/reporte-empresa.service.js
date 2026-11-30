@@ -8,6 +8,7 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
+var ReporteEmpresaService_1;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ReporteEmpresaService = void 0;
 exports.htmlReporte = htmlReporte;
@@ -248,6 +249,7 @@ function htmlReporte(params) {
     `;
 }
 let ReporteEmpresaService = class ReporteEmpresaService {
+    static { ReporteEmpresaService_1 = this; }
     empresaRepo;
     viajeRepo;
     tituloRepo;
@@ -413,17 +415,29 @@ let ReporteEmpresaService = class ReporteEmpresaService {
         }), {
             normales: `${empresa.nombre} · ${(0, dates_1.formatearRangoFechas)(desde, hasta)}`,
             titulos: '',
-            titulo: 'Abonos · Deuda acumulada',
+            titulo: `Deuda acumulada ${empresa.nombre}`,
+            subtitulo: (0, dates_1.formatearRangoFechas)(desde, hasta),
             logoUri: this.obtenerLogoDataUri(),
         });
-        return this.renderPdf(html);
+        return this.renderPdf(html, true);
     }
-    async renderPdf(html) {
+    static ALTO_UTIL_PX = Math.floor(((215.9 - 20) / 25.4) * 96);
+    async renderPdf(html, unaHoja = false) {
         const browser = await (0, chromium_1.lanzarChrome)();
         try {
             const page = await browser.newPage();
             await page.setContent(html, { waitUntil: 'load' });
-            const pdfUint8 = await page.pdf({ printBackground: true, preferCSSPageSize: true });
+            const opciones = {
+                printBackground: true,
+                preferCSSPageSize: true,
+            };
+            if (unaHoja) {
+                const alto = (await page.evaluate(() => document.documentElement.scrollHeight));
+                if (alto > ReporteEmpresaService_1.ALTO_UTIL_PX) {
+                    opciones.scale = Math.max(0.5, (ReporteEmpresaService_1.ALTO_UTIL_PX / alto) * 0.98);
+                }
+            }
+            const pdfUint8 = await page.pdf(opciones);
             return Buffer.from(pdfUint8);
         }
         finally {
@@ -471,7 +485,7 @@ let ReporteEmpresaService = class ReporteEmpresaService {
     }
 };
 exports.ReporteEmpresaService = ReporteEmpresaService;
-exports.ReporteEmpresaService = ReporteEmpresaService = __decorate([
+exports.ReporteEmpresaService = ReporteEmpresaService = ReporteEmpresaService_1 = __decorate([
     (0, common_1.Injectable)(),
     __metadata("design:paramtypes", [empresa_repository_1.EmpresaRepository,
         viaje_repository_1.ViajeRepository,
