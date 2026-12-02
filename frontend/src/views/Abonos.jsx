@@ -262,7 +262,7 @@ export default function Abonos() {
             Viajes normales: {deuda.cantidadNormales} · Viajes personalizados:{' '}
             {deuda.cantidadPersonalizados} · Total de viajes: {deuda.cantidad}
           </p>
-          <table className="tabla">
+          <table className="tabla abonos">
             <thead>
               <tr>
                 <th>Tipo de vehículo</th>
@@ -294,7 +294,7 @@ export default function Abonos() {
           </table>
 
           <h3 className="subtitulo-bloque">Servicios</h3>
-          <table className="tabla">
+          <table className="tabla abonos">
             <thead>
               <tr>
                 <th>Fecha</th>
@@ -338,7 +338,7 @@ export default function Abonos() {
           </table>
 
           <h3 className="subtitulo-bloque">Abonos registrados</h3>
-          <table className="tabla">
+          <table className="tabla abonos">
             <thead>
               <tr>
                 <th>Fecha</th>
