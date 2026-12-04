@@ -451,22 +451,26 @@
   align-items: start;
 }
 
-/* Reporte normal, personalizados y privados: tarjetas del mismo ancho,
-   alineadas arriba. */
+/* Reporte detallado: tarjetas en 2×2, mismo ancho; alto natural. */
 .disposicion-exportar {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
   align-items: start;
 }
 
-@media (max-width: 1200px) {
-  .disposicion-exportar {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+/* Los botones de cada tarjeta quedan alineados al pie de su fila. */
+.disposicion-exportar > .tarjeta > .acciones:last-child {
+  margin-top: auto;
 }
 
-@media (max-width: 800px) {
+/* Misma rejilla de campos en las cuatro tarjetas del apartado. */
+.disposicion-exportar .campos-3,
+.disposicion-exportar .campos-4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
   .disposicion-exportar {
     grid-template-columns: 1fr;
   }
