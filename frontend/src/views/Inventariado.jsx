@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { FiSearch, FiEdit2, FiTrash2, FiFileText } from 'react-icons/fi'
+import { FiSearch, FiEdit2, FiTrash2, FiFileText, FiPrinter } from 'react-icons/fi'
 import { api } from '../api/client.js'
 import {
   inventarioAForm,
@@ -8,7 +8,6 @@ import {
   nombreVehiculo,
 } from '../api/inventario.js'
 import InventarioForm from '../components/InventarioForm.jsx'
-import Modal from '../components/Modal.jsx'
 import Confirmar from '../components/Confirmar.jsx'
 import VistaPreviaPdf from '../components/VistaPreviaPdf.jsx'
 
@@ -29,7 +28,6 @@ export default function Inventariado() {
   const [filtros, setFiltros] = useState({ vehiculoId: '', desde: '', hasta: '' })
   const [filas, setFilas] = useState(null)
   const [editando, setEditando] = useState(null)
-  const [formEdicion, setFormEdicion] = useState(null)
   const [porEliminar, setPorEliminar] = useState(null)
   const [pdfPrevia, setPdfPrevia] = useState('')
 
@@ -41,12 +39,7 @@ export default function Inventariado() {
     setForm((f) => ({ ...f, [campo]: valor }))
   }
 
-  function cambiarEdicion(campo, valor) {
-    setFormEdicion((f) => ({ ...f, [campo]: valor }))
-  }
-
   const vehiculoElegido = vehiculos.find((v) => v.id === Number(form.vehiculoId))
-  const vehiculoEdicion = vehiculos.find((v) => v.id === Number(formEdicion?.vehiculoId))
 
   async function guardar(e) {
     e.preventDefault()
@@ -58,9 +51,16 @@ export default function Inventariado() {
     }
     setGuardando(true)
     try {
-      await api.post('/inventarios', inventarioPayload(form))
-      setAviso('Inventario registrado.')
+      if (editando) {
+        await api.put(`/inventarios/${editando.id}`, inventarioPayload(form))
+        setAviso('Inventario actualizado.')
+        setEditando(null)
+      } else {
+        await api.post('/inventarios', inventarioPayload(form))
+        setAviso('Inventario registrado.')
+      }
       setForm(inventarioVacio())
+      await consultar()
     } catch (err) {
       setError(err.message)
     } finally {
@@ -91,23 +91,28 @@ export default function Inventariado() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pestana])
 
+  /** Editar: precarga el formulario y vuelve a la pestaña Registrar. */
   function abrirEdicion(inventario) {
     setEditando(inventario)
-    setFormEdicion(inventarioAForm(inventario))
+    setForm(inventarioAForm(inventario))
+    setAviso('')
     setError('')
+    setPestana('registrar')
   }
 
-  async function guardarEdicion(e) {
-    e.preventDefault()
-    setError('')
-    try {
-      await api.put(`/inventarios/${editando.id}`, inventarioPayload(formEdicion))
-      setEditando(null)
-      setFormEdicion(null)
-      await consultar()
-    } catch (err) {
-      setError(err.message)
-    }
+  function cancelarEdicion() {
+    setEditando(null)
+    setForm(inventarioVacio())
+  }
+
+  /** Plantilla en blanco del inventario para imprimir y llenar a mano. */
+  function abrirPlantilla() {
+    setPdfPrevia('/export/inventarios/plantilla')
+  }
+
+  /** Plantilla en blanco de la inspección pre-operacional (MNT-PRE-01). */
+  function abrirInspeccion() {
+    setPdfPrevia('/export/inventarios/inspeccion')
   }
 
   async function eliminar(e) {
@@ -150,16 +155,31 @@ export default function Inventariado() {
 
       {pestana === 'registrar' && (
         <section className="tarjeta">
-          <h2>Registrar inventario</h2>
+          <h2>{editando ? 'Editar inventario' : 'Registrar inventario'}</h2>
           <InventarioForm
             form={form}
             cambiar={cambiar}
             vehiculos={vehiculos}
             vehiculo={vehiculoElegido}
             onSubmit={guardar}
-            etiqueta={guardando ? 'Guardando…' : 'Registrar inventario'}
+            etiqueta={
+              guardando
+                ? 'Guardando…'
+                : editando
+                  ? 'Guardar cambios'
+                  : 'Registrar inventario'
+            }
+            onCancelar={editando ? cancelarEdicion : undefined}
           />
           {aviso && <p className="ok">{aviso}</p>}
+          <div className="acciones">
+            <button type="button" className="btn" onClick={abrirPlantilla}>
+              <FiPrinter aria-hidden="true" /> Generar plantilla
+            </button>
+            <button type="button" className="btn" onClick={abrirInspeccion}>
+              <FiPrinter aria-hidden="true" /> Plantilla inspección
+            </button>
+          </div>
         </section>
       )}
 
@@ -204,6 +224,12 @@ export default function Inventariado() {
               <div className="acciones">
                 <button type="submit" className="btn primario">
                   <FiSearch aria-hidden="true" /> Consultar
+                </button>
+                <button type="button" className="btn" onClick={abrirPlantilla}>
+                  <FiPrinter aria-hidden="true" /> Generar plantilla
+                </button>
+                <button type="button" className="btn" onClick={abrirInspeccion}>
+                  <FiPrinter aria-hidden="true" /> Plantilla inspección
                 </button>
               </div>
             </form>
@@ -277,20 +303,6 @@ export default function Inventariado() {
         </>
       )}
 
-      {editando && formEdicion && (
-        <Modal titulo="Editar inventario" onClose={() => setEditando(null)}>
-          <InventarioForm
-            form={formEdicion}
-            cambiar={cambiarEdicion}
-            vehiculos={vehiculos}
-            vehiculo={vehiculoEdicion}
-            onSubmit={guardarEdicion}
-            etiqueta="Guardar cambios"
-            onCancelar={() => setEditando(null)}
-          />
-        </Modal>
-      )}
-
       {porEliminar && (
         <Confirmar
           titulo="Eliminar inventario"
@@ -306,7 +318,11 @@ export default function Inventariado() {
       {pdfPrevia && (
         <VistaPreviaPdf
           ruta={pdfPrevia}
-          titulo="Vista previa · Inventario del vehículo"
+          titulo={
+            pdfPrevia.includes('/inspeccion')
+              ? 'Vista previa · Inspección pre-operacional'
+              : 'Vista previa · Inventario del vehículo'
+          }
           onClose={() => setPdfPrevia('')}
         />
       )}

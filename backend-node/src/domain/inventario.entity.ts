@@ -84,6 +84,36 @@ export class Inventario {
   @Column({ name: 'extintor_obs', type: 'varchar', length: 300, nullable: true })
   extintorObs?: string | null;
 
+  @Column({ type: 'boolean', default: false })
+  retrovisor: boolean;
+
+  @Column({ name: 'retrovisor_obs', type: 'varchar', length: 300, nullable: true })
+  retrovisorObs?: string | null;
+
+  @Column({ name: 'caja_herramientas', type: 'boolean', default: false })
+  cajaHerramientas: boolean;
+
+  @Column({ name: 'caja_herramientas_obs', type: 'varchar', length: 300, nullable: true })
+  cajaHerramientasObs?: string | null;
+
+  @Column({ name: 'luces_direccionales', type: 'boolean', default: false })
+  lucesDireccionales: boolean;
+
+  @Column({ name: 'luces_direccionales_obs', type: 'varchar', length: 300, nullable: true })
+  lucesDireccionalesObs?: string | null;
+
+  @Column({ type: 'boolean', default: false })
+  faros: boolean;
+
+  @Column({ name: 'faros_obs', type: 'varchar', length: 300, nullable: true })
+  farosObs?: string | null;
+
+  @Column({ name: 'luces_traseras', type: 'boolean', default: false })
+  lucesTraseras: boolean;
+
+  @Column({ name: 'luces_traseras_obs', type: 'varchar', length: 300, nullable: true })
+  lucesTraserasObs?: string | null;
+
   @Column({ name: 'aceite_fecha', type: 'integer', nullable: true, transformer: epochMs })
   aceiteFecha?: Date | null;
 
@@ -95,6 +125,55 @@ export class Inventario {
 
   @Column({ name: 'filtro_obs', type: 'varchar', length: 300, nullable: true })
   filtroObs?: string | null;
+
+  // Ítems Sí/No de mantenimiento, cada uno con su observación.
+  @Column({ name: 'cinta_amarre', type: 'boolean', default: false })
+  cintaAmarre: boolean;
+
+  @Column({ name: 'cinta_amarre_obs', type: 'varchar', length: 300, nullable: true })
+  cintaAmarreObs?: string | null;
+
+  @Column({ name: 'caucho_repuesto', type: 'boolean', default: false })
+  cauchoRepuesto: boolean;
+
+  @Column({ name: 'caucho_repuesto_obs', type: 'varchar', length: 300, nullable: true })
+  cauchoRepuestoObs?: string | null;
+
+  @Column({ name: 'palanca_rueda', type: 'boolean', default: false })
+  palancaRueda: boolean;
+
+  @Column({ name: 'palanca_rueda_obs', type: 'varchar', length: 300, nullable: true })
+  palancaRuedaObs?: string | null;
+
+  @Column({ name: 'luces_laterales', type: 'boolean', default: false })
+  lucesLaterales: boolean;
+
+  @Column({ name: 'luces_laterales_obs', type: 'varchar', length: 300, nullable: true })
+  lucesLateralesObs?: string | null;
+
+  @Column({ type: 'boolean', default: false })
+  reproductor: boolean;
+
+  @Column({ name: 'reproductor_obs', type: 'varchar', length: 300, nullable: true })
+  reproductorObs?: string | null;
+
+  @Column({ name: 'luces_internas', type: 'boolean', default: false })
+  lucesInternas: boolean;
+
+  @Column({ name: 'luces_internas_obs', type: 'varchar', length: 300, nullable: true })
+  lucesInternasObs?: string | null;
+
+  @Column({ type: 'boolean', default: false })
+  manillas: boolean;
+
+  @Column({ name: 'manillas_obs', type: 'varchar', length: 300, nullable: true })
+  manillasObs?: string | null;
+
+  @Column({ type: 'boolean', default: false })
+  elevavidrios: boolean;
+
+  @Column({ name: 'elevavidrios_obs', type: 'varchar', length: 300, nullable: true })
+  elevavidriosObs?: string | null;
 
   @Column({ type: 'varchar', length: 1000, nullable: true })
   observaciones?: string | null;

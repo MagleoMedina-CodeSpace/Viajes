@@ -31,6 +31,15 @@ const inventarioBase = (extra = {}) => ({
     aceiteFecha: '2026-04-01',
     aceiteObs: 'Aceite 20W50',
     filtroFecha: '2026-03-15',
+    cintaAmarre: true,
+    cintaAmarreObs: 'Amarre nuevo',
+    cauchoRepuesto: false,
+    lucesLaterales: true,
+    lucesLateralesObs: 'Derecha intermitente',
+    retrovisor: true,
+    cajaHerramientas: true,
+    faros: false,
+    lucesTraserasObs: 'Izquierda opaca',
     observaciones: 'Sin novedades',
     campos: [
         { titulo: 'Radio', descripcion: 'Parlantes delanteros' },
@@ -68,6 +77,16 @@ describe('Inventariado de vehículos', () => {
         expect(r.body.lona).toBe(false);
         expect(r.body.aceiteFecha).toBe('2026-04-01');
         expect(r.body.filtroFecha).toBe('2026-03-15');
+        expect(r.body.cintaAmarre).toBe(true);
+        expect(r.body.cintaAmarreObs).toBe('Amarre nuevo');
+        expect(r.body.cauchoRepuesto).toBe(false);
+        expect(r.body.lucesLaterales).toBe(true);
+        expect(r.body.lucesLateralesObs).toBe('Derecha intermitente');
+        expect(r.body.elevavidrios).toBe(false);
+        expect(r.body.retrovisor).toBe(true);
+        expect(r.body.cajaHerramientas).toBe(true);
+        expect(r.body.faros).toBe(false);
+        expect(r.body.lucesTraserasObs).toBe('Izquierda opaca');
         expect(r.body.observaciones).toBe('Sin novedades');
         expect(r.body.campos).toHaveLength(2);
         expect(r.body.campos[0]).toMatchObject({
@@ -98,12 +117,16 @@ describe('Inventariado de vehículos', () => {
             kilometraje: 13000,
             cauchosPct: 50,
             gato: false,
+            cintaAmarre: false,
+            cintaAmarreObs: 'Revisado',
             campos: [{ titulo: 'Extintor vencido', descripcion: 'Cambiar en junio' }],
         }))
             .expect(200);
         expect(r.body.kilometraje).toBe(13000);
         expect(r.body.cauchosPct).toBe(50);
         expect(r.body.gato).toBe(false);
+        expect(r.body.cintaAmarre).toBe(false);
+        expect(r.body.cintaAmarreObs).toBe('Revisado');
         expect(r.body.campos).toHaveLength(1);
         expect(r.body.campos[0].titulo).toBe('Extintor vencido');
     });
@@ -143,8 +166,54 @@ describe('Inventariado de vehículos', () => {
         expect(texto).toMatch(/cauchos/i);
         expect(texto).toMatch(/extintor/i);
         expect(texto).toContain('Extintor vencido');
+        expect(texto).toMatch(/cinta de amarre/i);
+        expect(texto).toMatch(/elevavidrios/i);
+        expect(texto).toMatch(/caja de herramientas/i);
+        expect(texto).toMatch(/luces traseras/i);
         expect(texto).toMatch(/observaciones generales/i);
         expect((await descargar(server(), '/api/export/inventarios/99999')).status).toBe(404);
+    });
+    it('no imprime campos ni observaciones cuando están vacíos', async () => {
+        const sinExtras = await request(server())
+            .post('/api/inventarios')
+            .send(inventarioBase({ fecha: '2026-05-12', campos: [], observaciones: '' }))
+            .expect(200);
+        const r = await descargar(server(), `/api/export/inventarios/${sinExtras.body.id}`);
+        const texto = (await pdfParse(r.body)).text;
+        expect(texto).not.toMatch(/campos adicionales/i);
+        expect(texto).not.toMatch(/observaciones generales/i);
+        await request(server()).delete(`/api/inventarios/${sinExtras.body.id}`).expect(200);
+    });
+    it('genera la plantilla en blanco para llenar a mano', async () => {
+        const r = await descargar(server(), '/api/export/inventarios/plantilla');
+        expect(r.status).toBe(200);
+        expect(r.body.subarray(0, 5).toString()).toBe('%PDF-');
+        expect(r.headers['content-disposition']).toContain('plantilla_inventario');
+        const texto = (await pdfParse(r.body)).text;
+        expect(texto).toMatch(/inventario de vehículo/i);
+        expect(texto).toMatch(/seguridad y equipamiento/i);
+        expect(texto).toMatch(/mantenimiento/i);
+        expect(texto).toMatch(/campos adicionales/i);
+        expect(texto).toMatch(/observaciones generales/i);
+        expect(texto).toMatch(/sí/i);
+        expect(texto).toMatch(/no/i);
+        expect(texto).not.toContain('<span');
+    });
+    it('genera la plantilla de inspección pre-operacional', async () => {
+        const r = await descargar(server(), '/api/export/inventarios/inspeccion');
+        expect(r.status).toBe(200);
+        expect(r.body.subarray(0, 5).toString()).toBe('%PDF-');
+        expect(r.headers['content-disposition']).toContain('inspeccion_preoperacional');
+        const texto = (await pdfParse(r.body)).text;
+        expect(texto).toMatch(/inspección pre-operacional/i);
+        expect(texto).toMatch(/nivel de aceite de motor/i);
+        expect(texto).toMatch(/escape y emisiones/i);
+        expect(texto).not.toContain('MNT-PRE-01');
+        expect(texto).not.toMatch(/versión:\s*1\.0/i);
+        expect(texto).not.toMatch(/control n/i);
+        expect(texto).not.toMatch(/observaciones generales/i);
+        expect(texto).not.toMatch(/firma del conductor/i);
+        expect(texto).not.toContain('<span');
     });
     it('elimina el inventario y sus campos', async () => {
         await request(server()).delete(`/api/inventarios/${idInventario}`).expect(200);

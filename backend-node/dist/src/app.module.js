@@ -70,6 +70,7 @@ const relacion_reportes_service_1 = require("./service/relacion-reportes.service
 const servicios_especiales_service_1 = require("./service/servicios-especiales.service");
 const inventario_pdf_service_1 = require("./service/inventario-pdf.service");
 const servicios_service_1 = require("./service/servicios.service");
+const inspeccion_pdf_service_1 = require("./service/inspeccion-pdf.service");
 const turso_sync_service_1 = require("./service/turso-sync.service");
 const total_reparacion_service_1 = require("./service/total-reparacion.service");
 const stock_gasoil_service_1 = require("./service/stock-gasoil.service");
@@ -209,6 +210,7 @@ exports.AppModule = AppModule = __decorate([
             relacion_reportes_service_1.RelacionReportesService,
             servicios_especiales_service_1.ServiciosEspecialesService,
             servicios_service_1.ServiciosService,
+            inspeccion_pdf_service_1.InspeccionPdfService,
             turso_sync_service_1.TursoSyncService,
             total_reparacion_service_1.TotalReparacionService,
             stock_gasoil_service_1.StockGasoilService,

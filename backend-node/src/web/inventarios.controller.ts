@@ -121,6 +121,46 @@ export class InventarioRequest {
   extintorObs?: string;
 
   @IsOptional()
+  retrovisor?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300, { message: 'La observación admite hasta 300 caracteres' })
+  retrovisorObs?: string;
+
+  @IsOptional()
+  cajaHerramientas?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300, { message: 'La observación admite hasta 300 caracteres' })
+  cajaHerramientasObs?: string;
+
+  @IsOptional()
+  lucesDireccionales?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300, { message: 'La observación admite hasta 300 caracteres' })
+  lucesDireccionalesObs?: string;
+
+  @IsOptional()
+  faros?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300, { message: 'La observación admite hasta 300 caracteres' })
+  farosObs?: string;
+
+  @IsOptional()
+  lucesTraseras?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300, { message: 'La observación admite hasta 300 caracteres' })
+  lucesTraserasObs?: string;
+
+  @IsOptional()
   @IsString()
   aceiteFecha?: string;
 
@@ -137,6 +177,70 @@ export class InventarioRequest {
   @IsString()
   @MaxLength(300, { message: 'La observación admite hasta 300 caracteres' })
   filtroObs?: string;
+
+  @IsOptional()
+  cintaAmarre?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300, { message: 'La observación admite hasta 300 caracteres' })
+  cintaAmarreObs?: string;
+
+  @IsOptional()
+  cauchoRepuesto?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300, { message: 'La observación admite hasta 300 caracteres' })
+  cauchoRepuestoObs?: string;
+
+  @IsOptional()
+  palancaRueda?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300, { message: 'La observación admite hasta 300 caracteres' })
+  palancaRuedaObs?: string;
+
+  @IsOptional()
+  lucesLaterales?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300, { message: 'La observación admite hasta 300 caracteres' })
+  lucesLateralesObs?: string;
+
+  @IsOptional()
+  reproductor?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300, { message: 'La observación admite hasta 300 caracteres' })
+  reproductorObs?: string;
+
+  @IsOptional()
+  lucesInternas?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300, { message: 'La observación admite hasta 300 caracteres' })
+  lucesInternasObs?: string;
+
+  @IsOptional()
+  manillas?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300, { message: 'La observación admite hasta 300 caracteres' })
+  manillasObs?: string;
+
+  @IsOptional()
+  elevavidrios?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300, { message: 'La observación admite hasta 300 caracteres' })
+  elevavidriosObs?: string;
 
   @IsOptional()
   @IsString()
@@ -237,10 +341,39 @@ export class InventariosController {
     inventario.lonaObs = this.texto(req.lonaObs);
     inventario.extintorObs = this.texto(req.extintorObs);
 
+    inventario.retrovisor = Boolean(req.retrovisor);
+    inventario.cajaHerramientas = Boolean(req.cajaHerramientas);
+    inventario.lucesDireccionales = Boolean(req.lucesDireccionales);
+    inventario.faros = Boolean(req.faros);
+    inventario.lucesTraseras = Boolean(req.lucesTraseras);
+    inventario.retrovisorObs = this.texto(req.retrovisorObs);
+    inventario.cajaHerramientasObs = this.texto(req.cajaHerramientasObs);
+    inventario.lucesDireccionalesObs = this.texto(req.lucesDireccionalesObs);
+    inventario.farosObs = this.texto(req.farosObs);
+    inventario.lucesTraserasObs = this.texto(req.lucesTraserasObs);
+
     inventario.aceiteFecha = this.fechaOpcional(req.aceiteFecha, 'aceiteFecha');
     inventario.filtroFecha = this.fechaOpcional(req.filtroFecha, 'filtroFecha');
     inventario.aceiteObs = this.texto(req.aceiteObs);
     inventario.filtroObs = this.texto(req.filtroObs);
+
+    inventario.cintaAmarre = Boolean(req.cintaAmarre);
+    inventario.cauchoRepuesto = Boolean(req.cauchoRepuesto);
+    inventario.palancaRueda = Boolean(req.palancaRueda);
+    inventario.lucesLaterales = Boolean(req.lucesLaterales);
+    inventario.reproductor = Boolean(req.reproductor);
+    inventario.lucesInternas = Boolean(req.lucesInternas);
+    inventario.manillas = Boolean(req.manillas);
+    inventario.elevavidrios = Boolean(req.elevavidrios);
+    inventario.cintaAmarreObs = this.texto(req.cintaAmarreObs);
+    inventario.cauchoRepuestoObs = this.texto(req.cauchoRepuestoObs);
+    inventario.palancaRuedaObs = this.texto(req.palancaRuedaObs);
+    inventario.lucesLateralesObs = this.texto(req.lucesLateralesObs);
+    inventario.reproductorObs = this.texto(req.reproductorObs);
+    inventario.lucesInternasObs = this.texto(req.lucesInternasObs);
+    inventario.manillasObs = this.texto(req.manillasObs);
+    inventario.elevavidriosObs = this.texto(req.elevavidriosObs);
+
     inventario.observaciones = this.texto(req.observaciones);
 
     const campos = this.campos(req.campos);

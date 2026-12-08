@@ -19,14 +19,25 @@ const nombreVehiculo = (i: Inventario): string => {
 
 const siNo = (valor: boolean | undefined): string => (valor ? 'Sí' : 'No');
 
+/** Casillas para llenar a mano (la plantilla impresa). */
+const CASILLAS = '<span class="box"></span> Sí &nbsp;&nbsp; <span class="box"></span> No';
+
 /**
  * Hoja de inventario del vehículo: cabecera, especificaciones, estados,
  * seguridad, mantenimiento, campos adicionales y observaciones generales.
+ * Con `plantilla = true` se imprime en blanco, para llenar a mano.
  */
-export function htmlInventario(inventario: Inventario, logoUri = ''): string {
+export function htmlInventario(
+  inventario: Inventario,
+  logoUri = '',
+  plantilla = false,
+): string {
   const i = inventario;
   const par = (indice: number) => (indice % 2 ? ' class="par"' : '');
-  const obs = (valor: string | null | undefined) => escapar(valor?.trim() || '—');
+  const obs = (valor: string | null | undefined) =>
+    plantilla ? '' : escapar(valor?.trim() || '—');
+  const dato = (valor: string | null | undefined) =>
+    plantilla ? '________________' : escapar(valor || '—');
 
   const estados = (
     [
@@ -39,7 +50,7 @@ export function htmlInventario(inventario: Inventario, logoUri = ''): string {
     .map(
       ([nombre, pct, observacion], indice) =>
         `<tr${par(indice)}><td>${escapar(nombre)}</td>` +
-        `<td class="num">${Number(pct ?? 0)} %</td>` +
+        `<td class="num">${plantilla ? '' : `${Number(pct ?? 0)} %`}</td>` +
         `<td>${obs(observacion)}</td></tr>`,
     )
     .join('');
@@ -51,39 +62,57 @@ export function htmlInventario(inventario: Inventario, logoUri = ''): string {
       ['Papeles al día', i.papeles, i.papelesObs],
       ['Posee lona', i.lona, i.lonaObs],
       ['Posee extintor', i.extintor, i.extintorObs],
+      ['Retrovisor', i.retrovisor, i.retrovisorObs],
+      ['Caja de herramientas', i.cajaHerramientas, i.cajaHerramientasObs],
+      ['Luces direccionales', i.lucesDireccionales, i.lucesDireccionalesObs],
+      ['Faros', i.faros, i.farosObs],
+      ['Luces traseras', i.lucesTraseras, i.lucesTraserasObs],
     ] as [string, boolean | undefined, string | null | undefined][]
   )
     .map(
       ([nombre, valor, observacion], indice) =>
         `<tr${par(indice)}><td>${escapar(nombre)}</td>` +
-        `<td class="num">${siNo(valor)}</td>` +
+        `<td${plantilla ? '' : ' class="num"'}>${plantilla ? CASILLAS : siNo(valor)}</td>` +
         `<td>${obs(observacion)}</td></tr>`,
     )
     .join('');
+
+  const itemsMantenimiento = (
+    [
+      ['Cinta de amarre', i.cintaAmarre, i.cintaAmarreObs],
+      ['Caucho de repuesto', i.cauchoRepuesto, i.cauchoRepuestoObs],
+      ['Palanca de rueda', i.palancaRueda, i.palancaRuedaObs],
+      ['Luces laterales', i.lucesLaterales, i.lucesLateralesObs],
+      ['Reproductor', i.reproductor, i.reproductorObs],
+      ['Luces internas', i.lucesInternas, i.lucesInternasObs],
+      ['Manillas', i.manillas, i.manillasObs],
+      ['Elevavidrios', i.elevavidrios, i.elevavidriosObs],
+    ] as [string, boolean | undefined, string | null | undefined][]
+  ).map(
+    ([nombre, valor, observacion]) =>
+      [nombre, plantilla ? CASILLAS : siNo(valor), observacion ?? ''] as [
+        string,
+        string,
+        string,
+      ],
+  );
 
   const mantenimiento = (
     [
       [
         'Kilometraje',
-        i.kilometraje == null ? '—' : formatearDinero(i.kilometraje),
+        plantilla ? '' : i.kilometraje == null ? '—' : formatearDinero(i.kilometraje),
         '',
       ],
-      [
-        'Último cambio de aceite',
-        fecha(i.aceiteFecha),
-        i.aceiteObs ?? '',
-      ],
-      [
-        'Último cambio de filtro',
-        fecha(i.filtroFecha),
-        i.filtroObs ?? '',
-      ],
+      ['Último cambio de aceite', plantilla ? '' : fecha(i.aceiteFecha), i.aceiteObs ?? ''],
+      ['Último cambio de filtro', plantilla ? '' : fecha(i.filtroFecha), i.filtroObs ?? ''],
+      ...itemsMantenimiento,
     ] as [string, string, string][]
   )
     .map(
       ([nombre, valor, observacion], indice) =>
         `<tr${par(indice)}><td>${escapar(nombre)}</td>` +
-        `<td class="num">${escapar(valor)}</td>` +
+        `<td${plantilla ? '' : ' class="num"'}>${valor}</td>` +
         `<td>${obs(observacion)}</td></tr>`,
     )
     .join('');
@@ -97,6 +126,30 @@ export function htmlInventario(inventario: Inventario, logoUri = ''): string {
         `<td>${obs(c.descripcion)}</td></tr>`,
     )
     .join('');
+
+  // La plantilla imprime filas en blanco; el PDF de datos omite secciones vacías.
+  const filasCampos = plantilla
+    ? [0, 1, 2].map((indice) => `<tr${par(indice)}><td>&nbsp;</td><td>&nbsp;</td></tr>`).join('')
+    : campos;
+  const seccionCampos = filasCampos
+    ? `
+        <h2>Campos adicionales</h2>
+        <table>
+          <thead>
+            <tr><th>Título</th><th>Descripción</th></tr>
+          </thead>
+          <tbody>${filasCampos}</tbody>
+        </table>`
+    : '';
+
+  const seccionObservaciones =
+    plantilla || i.observaciones?.trim()
+      ? `
+        <h2>Observaciones generales</h2>
+        <div class="observaciones">${
+          plantilla ? '&nbsp;' : escapar(i.observaciones!.trim())
+        }</div>`
+      : '';
 
   return `
       <!DOCTYPE html>
@@ -113,6 +166,7 @@ export function htmlInventario(inventario: Inventario, logoUri = ''): string {
             padding: 0;
             -webkit-print-color-adjust: exact;
           }
+          body.plantilla td { height: 22px; }
           .cab { text-align: center; margin-bottom: 12px; }
           .logo { max-width: 200px; height: auto; margin-bottom: 2px; }
           .slogan { font-size: 10px; color: #111827; font-weight: 500; margin-bottom: 6px; }
@@ -149,24 +203,32 @@ export function htmlInventario(inventario: Inventario, logoUri = ''): string {
             font-size: 10px; white-space: pre-wrap;
             border: 1px solid #c9d2e0; padding: 6px 8px; min-height: 34px;
           }
+          .box {
+            display: inline-block; width: 10px; height: 10px;
+            border: 1px solid #1f2937; margin-right: 3px; vertical-align: -1px;
+          }
         </style>
       </head>
-      <body>
+      <body class="${plantilla ? 'plantilla' : ''}">
         <div class="cab">
           ${logoUri ? `<img class="logo" src="${logoUri}" alt="Logo" />` : ''}
           <div class="slogan">Sin pausa, sin excusas, sin limites</div>
           <h1>Inventario de vehículo</h1>
           <p class="rango">
-            ${escapar(nombreVehiculo(i))} · ${fecha(i.fecha)}
+            ${
+              plantilla
+                ? 'Vehículo: ____________________________ · Fecha: ____/____/______'
+                : `${escapar(nombreVehiculo(i))} · ${fecha(i.fecha)}`
+            }
           </p>
         </div>
 
         <div class="ficha">
-          <span><strong>Marca:</strong> ${escapar(i.vehiculo?.marca || '—')}</span>
-          <span><strong>Modelo:</strong> ${escapar(i.vehiculo?.modelo || '—')}</span>
-          <span><strong>Placa:</strong> ${escapar(i.vehiculo?.placa || '—')}</span>
-          <span><strong>Tipo:</strong> ${escapar(i.vehiculo?.tipo || '—')}</span>
-          <span><strong>Privado:</strong> ${siNo(i.vehiculo?.privado)}</span>
+          <span><strong>Marca:</strong> ${dato(i.vehiculo?.marca)}</span>
+          <span><strong>Modelo:</strong> ${dato(i.vehiculo?.modelo)}</span>
+          <span><strong>Placa:</strong> ${dato(i.vehiculo?.placa)}</span>
+          <span><strong>Tipo:</strong> ${dato(i.vehiculo?.tipo)}</span>
+          <span><strong>Privado:</strong> ${plantilla ? '______' : siNo(i.vehiculo?.privado)}</span>
         </div>
 
         <h2>Estados</h2>
@@ -193,18 +255,8 @@ export function htmlInventario(inventario: Inventario, logoUri = ''): string {
           <tbody>${mantenimiento}</tbody>
         </table>
 
-        <h2>Campos adicionales</h2>
-        <table>
-          <thead>
-            <tr><th>Título</th><th>Descripción</th></tr>
-          </thead>
-          <tbody>
-            ${campos || '<tr><td colspan="2" class="vacio">Sin campos adicionales.</td></tr>'}
-          </tbody>
-        </table>
-
-        <h2>Observaciones generales</h2>
-        <div class="observaciones">${escapar(i.observaciones?.trim() || 'Sin observaciones.')}</div>
+        ${seccionCampos}
+        ${seccionObservaciones}
       </body>
       </html>
     `;
@@ -217,8 +269,15 @@ export class InventarioPdfService {
   async crearPdf(id: number): Promise<Buffer> {
     const inventario = await this.repo.findById(id);
     if (!inventario) throw new ApiException(404, 'Inventario no encontrado');
+    return this.renderHtml(htmlInventario(inventario, this.logoDataUri()));
+  }
 
-    const html = htmlInventario(inventario, this.logoDataUri());
+  /** Plantilla en blanco para imprimir y llenar a mano. */
+  crearPdfPlantilla(): Promise<Buffer> {
+    return this.renderHtml(htmlInventario(new Inventario(), this.logoDataUri(), true));
+  }
+
+  private async renderHtml(html: string): Promise<Buffer> {
     const browser = await lanzarChrome();
     try {
       const page = await browser.newPage();

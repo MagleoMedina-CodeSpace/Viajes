@@ -15,6 +15,22 @@ const SI_NO = [
   { campo: 'papeles', obs: 'papelesObs', label: '¿Papeles al día?' },
   { campo: 'lona', obs: 'lonaObs', label: '¿Posee lona?' },
   { campo: 'extintor', obs: 'extintorObs', label: '¿Posee extintor?' },
+  { campo: 'retrovisor', obs: 'retrovisorObs', label: 'Retrovisor' },
+  { campo: 'cajaHerramientas', obs: 'cajaHerramientasObs', label: 'Caja de herramientas' },
+  { campo: 'lucesDireccionales', obs: 'lucesDireccionalesObs', label: 'Luces direccionales' },
+  { campo: 'faros', obs: 'farosObs', label: 'Faros' },
+  { campo: 'lucesTraseras', obs: 'lucesTraserasObs', label: 'Luces traseras' },
+]
+
+const MANTENIMIENTO_SI_NO = [
+  { campo: 'cintaAmarre', obs: 'cintaAmarreObs', label: 'Cinta de amarre' },
+  { campo: 'cauchoRepuesto', obs: 'cauchoRepuestoObs', label: 'Caucho de repuesto' },
+  { campo: 'palancaRueda', obs: 'palancaRuedaObs', label: 'Palanca de rueda' },
+  { campo: 'lucesLaterales', obs: 'lucesLateralesObs', label: 'Luces laterales' },
+  { campo: 'reproductor', obs: 'reproductorObs', label: 'Reproductor' },
+  { campo: 'lucesInternas', obs: 'lucesInternasObs', label: 'Luces internas' },
+  { campo: 'manillas', obs: 'manillasObs', label: 'Manillas' },
+  { campo: 'elevavidrios', obs: 'elevavidriosObs', label: 'Elevavidrios' },
 ]
 
 /** Formulario compartido para registrar y editar un inventario. */
@@ -194,6 +210,38 @@ export default function InventarioForm({
             onChange={(e) => cambiar('filtroObs', e.target.value)}
           />
         </div>
+        {MANTENIMIENTO_SI_NO.map(({ campo, obs, label }) => (
+          <div className="campo-fila" key={campo}>
+            <span className="campo-etiqueta">{label}</span>
+            <span className="opciones-si-no">
+              <label className="check">
+                <input
+                  type="radio"
+                  name={campo}
+                  checked={form[campo] === true}
+                  onChange={() => cambiar(campo, true)}
+                />
+                Sí
+              </label>
+              <label className="check">
+                <input
+                  type="radio"
+                  name={campo}
+                  checked={form[campo] === false}
+                  onChange={() => cambiar(campo, false)}
+                />
+                No
+              </label>
+            </span>
+            <input
+              type="text"
+              maxLength={300}
+              placeholder="Observación"
+              value={form[obs]}
+              onChange={(e) => cambiar(obs, e.target.value)}
+            />
+          </div>
+        ))}
       </div>
 
       <h3 className="subtitulo-bloque">Campos adicionales</h3>

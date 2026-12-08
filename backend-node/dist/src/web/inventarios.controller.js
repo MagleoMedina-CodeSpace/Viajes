@@ -61,10 +61,36 @@ class InventarioRequest {
     lonaObs;
     extintor;
     extintorObs;
+    retrovisor;
+    retrovisorObs;
+    cajaHerramientas;
+    cajaHerramientasObs;
+    lucesDireccionales;
+    lucesDireccionalesObs;
+    faros;
+    farosObs;
+    lucesTraseras;
+    lucesTraserasObs;
     aceiteFecha;
     aceiteObs;
     filtroFecha;
     filtroObs;
+    cintaAmarre;
+    cintaAmarreObs;
+    cauchoRepuesto;
+    cauchoRepuestoObs;
+    palancaRueda;
+    palancaRuedaObs;
+    lucesLaterales;
+    lucesLateralesObs;
+    reproductor;
+    reproductorObs;
+    lucesInternas;
+    lucesInternasObs;
+    manillas;
+    manillasObs;
+    elevavidrios;
+    elevavidriosObs;
     observaciones;
     campos;
 }
@@ -178,6 +204,56 @@ __decorate([
 ], InventarioRequest.prototype, "extintorObs", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Boolean)
+], InventarioRequest.prototype, "retrovisor", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(300, { message: 'La observación admite hasta 300 caracteres' }),
+    __metadata("design:type", String)
+], InventarioRequest.prototype, "retrovisorObs", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Boolean)
+], InventarioRequest.prototype, "cajaHerramientas", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(300, { message: 'La observación admite hasta 300 caracteres' }),
+    __metadata("design:type", String)
+], InventarioRequest.prototype, "cajaHerramientasObs", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Boolean)
+], InventarioRequest.prototype, "lucesDireccionales", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(300, { message: 'La observación admite hasta 300 caracteres' }),
+    __metadata("design:type", String)
+], InventarioRequest.prototype, "lucesDireccionalesObs", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Boolean)
+], InventarioRequest.prototype, "faros", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(300, { message: 'La observación admite hasta 300 caracteres' }),
+    __metadata("design:type", String)
+], InventarioRequest.prototype, "farosObs", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Boolean)
+], InventarioRequest.prototype, "lucesTraseras", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(300, { message: 'La observación admite hasta 300 caracteres' }),
+    __metadata("design:type", String)
+], InventarioRequest.prototype, "lucesTraserasObs", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsString)(),
     __metadata("design:type", String)
 ], InventarioRequest.prototype, "aceiteFecha", void 0);
@@ -198,6 +274,86 @@ __decorate([
     (0, class_validator_1.MaxLength)(300, { message: 'La observación admite hasta 300 caracteres' }),
     __metadata("design:type", String)
 ], InventarioRequest.prototype, "filtroObs", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Boolean)
+], InventarioRequest.prototype, "cintaAmarre", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(300, { message: 'La observación admite hasta 300 caracteres' }),
+    __metadata("design:type", String)
+], InventarioRequest.prototype, "cintaAmarreObs", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Boolean)
+], InventarioRequest.prototype, "cauchoRepuesto", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(300, { message: 'La observación admite hasta 300 caracteres' }),
+    __metadata("design:type", String)
+], InventarioRequest.prototype, "cauchoRepuestoObs", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Boolean)
+], InventarioRequest.prototype, "palancaRueda", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(300, { message: 'La observación admite hasta 300 caracteres' }),
+    __metadata("design:type", String)
+], InventarioRequest.prototype, "palancaRuedaObs", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Boolean)
+], InventarioRequest.prototype, "lucesLaterales", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(300, { message: 'La observación admite hasta 300 caracteres' }),
+    __metadata("design:type", String)
+], InventarioRequest.prototype, "lucesLateralesObs", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Boolean)
+], InventarioRequest.prototype, "reproductor", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(300, { message: 'La observación admite hasta 300 caracteres' }),
+    __metadata("design:type", String)
+], InventarioRequest.prototype, "reproductorObs", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Boolean)
+], InventarioRequest.prototype, "lucesInternas", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(300, { message: 'La observación admite hasta 300 caracteres' }),
+    __metadata("design:type", String)
+], InventarioRequest.prototype, "lucesInternasObs", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Boolean)
+], InventarioRequest.prototype, "manillas", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(300, { message: 'La observación admite hasta 300 caracteres' }),
+    __metadata("design:type", String)
+], InventarioRequest.prototype, "manillasObs", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Boolean)
+], InventarioRequest.prototype, "elevavidrios", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(300, { message: 'La observación admite hasta 300 caracteres' }),
+    __metadata("design:type", String)
+], InventarioRequest.prototype, "elevavidriosObs", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsString)(),
@@ -279,10 +435,36 @@ let InventariosController = class InventariosController {
         inventario.papelesObs = this.texto(req.papelesObs);
         inventario.lonaObs = this.texto(req.lonaObs);
         inventario.extintorObs = this.texto(req.extintorObs);
+        inventario.retrovisor = Boolean(req.retrovisor);
+        inventario.cajaHerramientas = Boolean(req.cajaHerramientas);
+        inventario.lucesDireccionales = Boolean(req.lucesDireccionales);
+        inventario.faros = Boolean(req.faros);
+        inventario.lucesTraseras = Boolean(req.lucesTraseras);
+        inventario.retrovisorObs = this.texto(req.retrovisorObs);
+        inventario.cajaHerramientasObs = this.texto(req.cajaHerramientasObs);
+        inventario.lucesDireccionalesObs = this.texto(req.lucesDireccionalesObs);
+        inventario.farosObs = this.texto(req.farosObs);
+        inventario.lucesTraserasObs = this.texto(req.lucesTraserasObs);
         inventario.aceiteFecha = this.fechaOpcional(req.aceiteFecha, 'aceiteFecha');
         inventario.filtroFecha = this.fechaOpcional(req.filtroFecha, 'filtroFecha');
         inventario.aceiteObs = this.texto(req.aceiteObs);
         inventario.filtroObs = this.texto(req.filtroObs);
+        inventario.cintaAmarre = Boolean(req.cintaAmarre);
+        inventario.cauchoRepuesto = Boolean(req.cauchoRepuesto);
+        inventario.palancaRueda = Boolean(req.palancaRueda);
+        inventario.lucesLaterales = Boolean(req.lucesLaterales);
+        inventario.reproductor = Boolean(req.reproductor);
+        inventario.lucesInternas = Boolean(req.lucesInternas);
+        inventario.manillas = Boolean(req.manillas);
+        inventario.elevavidrios = Boolean(req.elevavidrios);
+        inventario.cintaAmarreObs = this.texto(req.cintaAmarreObs);
+        inventario.cauchoRepuestoObs = this.texto(req.cauchoRepuestoObs);
+        inventario.palancaRuedaObs = this.texto(req.palancaRuedaObs);
+        inventario.lucesLateralesObs = this.texto(req.lucesLateralesObs);
+        inventario.reproductorObs = this.texto(req.reproductorObs);
+        inventario.lucesInternasObs = this.texto(req.lucesInternasObs);
+        inventario.manillasObs = this.texto(req.manillasObs);
+        inventario.elevavidriosObs = this.texto(req.elevavidriosObs);
         inventario.observaciones = this.texto(req.observaciones);
         const campos = this.campos(req.campos);
         const guardado = await this.repo.guardar(inventario, campos);

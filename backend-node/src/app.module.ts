@@ -61,6 +61,7 @@ import { RelacionReportesService } from './service/relacion-reportes.service';
 import { ServiciosEspecialesService } from './service/servicios-especiales.service';
 import { InventarioPdfService } from './service/inventario-pdf.service';
 import { ServiciosService } from './service/servicios.service';
+import { InspeccionPdfService } from './service/inspeccion-pdf.service';
 import { TursoSyncService } from './service/turso-sync.service';
 import { TotalReparacionService } from './service/total-reparacion.service';
 import { StockGasoilService } from './service/stock-gasoil.service';
@@ -201,6 +202,7 @@ const ENTIDADES = [
     RelacionReportesService,
     ServiciosEspecialesService,
     ServiciosService,
+    InspeccionPdfService,
     TursoSyncService,
     TotalReparacionService,
     StockGasoilService,

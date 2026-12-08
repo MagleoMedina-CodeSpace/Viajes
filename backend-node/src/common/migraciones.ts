@@ -10,6 +10,23 @@ interface ColumnaNueva {
   ddl: string;
 }
 
+/** Columnas booleanas nuevas del inventario (cada una lleva su `_obs`). */
+const CAMPOS_NUEVOS_INVENTARIO = [
+  'cinta_amarre',
+  'caucho_repuesto',
+  'palanca_rueda',
+  'luces_laterales',
+  'reproductor',
+  'luces_internas',
+  'manillas',
+  'elevavidrios',
+  'retrovisor',
+  'caja_herramientas',
+  'luces_direccionales',
+  'faros',
+  'luces_traseras',
+];
+
 /** Columnas nuevas que puede no tener una base ya existente. */
 const COLUMNAS: ColumnaNueva[] = [
   {
@@ -148,6 +165,19 @@ const COLUMNAS: ColumnaNueva[] = [
       orden integer NOT NULL DEFAULT 0
     )`,
   },
+  // Ítems Sí/No nuevos del inventario, con su observación.
+  ...CAMPOS_NUEVOS_INVENTARIO.flatMap((columna) => [
+    {
+      tabla: 'inventarios',
+      columna,
+      ddl: `ALTER TABLE inventarios ADD COLUMN ${columna} integer NOT NULL DEFAULT 0`,
+    },
+    {
+      tabla: 'inventarios',
+      columna: `${columna}_obs`,
+      ddl: `ALTER TABLE inventarios ADD COLUMN ${columna}_obs varchar(300) NULL`,
+    },
+  ]),
 ];
 
 /**

@@ -3,6 +3,21 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.aplicarMigraciones = aplicarMigraciones;
 const common_1 = require("@nestjs/common");
 const logger = new common_1.Logger('Migraciones');
+const CAMPOS_NUEVOS_INVENTARIO = [
+    'cinta_amarre',
+    'caucho_repuesto',
+    'palanca_rueda',
+    'luces_laterales',
+    'reproductor',
+    'luces_internas',
+    'manillas',
+    'elevavidrios',
+    'retrovisor',
+    'caja_herramientas',
+    'luces_direccionales',
+    'faros',
+    'luces_traseras',
+];
 const COLUMNAS = [
     {
         tabla: 'ingresos',
@@ -140,6 +155,18 @@ const COLUMNAS = [
       orden integer NOT NULL DEFAULT 0
     )`,
     },
+    ...CAMPOS_NUEVOS_INVENTARIO.flatMap((columna) => [
+        {
+            tabla: 'inventarios',
+            columna,
+            ddl: `ALTER TABLE inventarios ADD COLUMN ${columna} integer NOT NULL DEFAULT 0`,
+        },
+        {
+            tabla: 'inventarios',
+            columna: `${columna}_obs`,
+            ddl: `ALTER TABLE inventarios ADD COLUMN ${columna}_obs varchar(300) NULL`,
+        },
+    ]),
 ];
 async function aplicarMigraciones(dataSource) {
     const driver = dataSource.driver;

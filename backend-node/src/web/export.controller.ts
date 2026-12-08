@@ -9,6 +9,7 @@ import { GasoilEstacionarioService } from '../service/gasoil-estacionario.servic
 import { IngresosService } from '../service/ingresos.service';
 import { ServiciosEspecialesService } from '../service/servicios-especiales.service';
 import { InventarioPdfService } from '../service/inventario-pdf.service';
+import { InspeccionPdfService } from '../service/inspeccion-pdf.service';
 import { ServiciosService } from '../service/servicios.service';
 import {
   RelacionReportesService,
@@ -57,6 +58,7 @@ export class ExportController {
     private readonly serviciosEspeciales: ServiciosEspecialesService,
     private readonly serviciosServicio: ServiciosService,
     private readonly inventarioPdf: InventarioPdfService,
+    private readonly inspeccionPdf: InspeccionPdfService,
   ) {}
 
   /** Nombre base "<prefijo>_<empresa>_<desde>_<hasta>" para adjuntar. */
@@ -308,6 +310,29 @@ export class ExportController {
     const nombre = await this.nombre(idEmpresa, 'abonos', desde, hasta);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombre}.pdf"`);
+    res.setHeader('Content-Length', String(buffer.length));
+    res.end(buffer);
+  }
+
+  /** Plantilla del inventario en blanco, para imprimir y llenar a mano. */
+  @Get('inventarios/plantilla')
+  async plantillaInventario(@Res() res: Response) {
+    const buffer = await this.inventarioPdf.crearPdfPlantilla();
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', 'attachment; filename="plantilla_inventario.pdf"');
+    res.setHeader('Content-Length', String(buffer.length));
+    res.end(buffer);
+  }
+
+  /** Plantilla de inspección pre-operacional en blanco (MNT-PRE-01). */
+  @Get('inventarios/inspeccion')
+  async plantillaInspeccion(@Res() res: Response) {
+    const buffer = await this.inspeccionPdf.crearPdfPlantilla();
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      'attachment; filename="plantilla_inspeccion_preoperacional.pdf"',
+    );
     res.setHeader('Content-Length', String(buffer.length));
     res.end(buffer);
   }
