@@ -94,6 +94,13 @@ textarea:focus {
   box-shadow: 0 0 0 2px var(--accent-soft);
 }
 
+/* Placeholders legibles: el gris por defecto queda demasiado tenue. */
+input::placeholder,
+textarea::placeholder {
+  color: #6b7280;
+  opacity: 1;
+}
+
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
@@ -118,7 +125,8 @@ label.check {
   cursor: pointer;
 }
 
-label.check input[type='checkbox'] {
+label.check input[type='checkbox'],
+label.check input[type='radio'] {
   width: auto;
   box-shadow: none;
   accent-color: var(--accent);

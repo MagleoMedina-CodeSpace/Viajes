@@ -753,6 +753,63 @@
   margin: 6px 0;
 }
 
+/* Inventariado: especificaciones del vehículo y filas de campos libres. */
+.ficha-vehiculo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13.5px;
+}
+
+.campo-extra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Inventariado: bloques en filas verticales (seguridad y mantenimiento). */
+.lista-vertical {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.campo-fila {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(150px, 220px) minmax(0, 1.6fr);
+  gap: 10px;
+  align-items: center;
+}
+
+.campo-fila .campo-etiqueta {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.opciones-si-no {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.opciones-si-no .check {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 900px) {
+  .campo-fila {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
 /* ---------- Gastos varios ---------- */
 
 .gastos-varios {

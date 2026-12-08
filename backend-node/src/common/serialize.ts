@@ -16,6 +16,8 @@ import { TituloImpuesto } from '../domain/titulo-impuesto.entity';
 import { TituloViaje } from '../domain/titulo-viaje.entity';
 import { TituloServicio } from '../domain/titulo-servicio.entity';
 import { ServicioEspecial } from '../domain/servicio-especial.entity';
+import { Inventario } from '../domain/inventario.entity';
+import { InventarioCampo } from '../domain/inventario-campo.entity';
 import { Vehiculo } from '../domain/vehiculo.entity';
 import { Viaje } from '../domain/viaje.entity';
 import { toIsoDate, toIsoDateTime, round2 } from './dates';
@@ -210,6 +212,51 @@ export function ingresoJson(i: Ingreso) {
     iva: num(i.iva),
     montoDivisa: num(i.montoDivisa),
     montoBs: num(i.montoBs),
+  };
+}
+
+export function inventarioCampoJson(c: InventarioCampo) {
+  return {
+    id: c.id,
+    titulo: text(c.titulo),
+    descripcion: text(c.descripcion),
+    orden: num(c.orden),
+  };
+}
+
+export function inventarioJson(i: Inventario) {
+  return {
+    id: i.id,
+    vehiculo: i.vehiculo ? vehiculoJson(i.vehiculo) : undefined,
+    fecha: i.fecha == null ? undefined : toIsoDate(i.fecha),
+    kilometraje: num(i.kilometraje),
+    cauchosPct: num(i.cauchosPct),
+    cauchosObs: text(i.cauchosObs),
+    bateriaPct: num(i.bateriaPct),
+    bateriaObs: text(i.bateriaObs),
+    lucesPct: num(i.lucesPct),
+    lucesObs: text(i.lucesObs),
+    airePct: num(i.airePct),
+    aireObs: text(i.aireObs),
+    gato: Boolean(i.gato),
+    gatoObs: text(i.gatoObs),
+    triangulo: Boolean(i.triangulo),
+    trianguloObs: text(i.trianguloObs),
+    papeles: Boolean(i.papeles),
+    papelesObs: text(i.papelesObs),
+    lona: Boolean(i.lona),
+    lonaObs: text(i.lonaObs),
+    extintor: Boolean(i.extintor),
+    extintorObs: text(i.extintorObs),
+    aceiteFecha: i.aceiteFecha == null ? undefined : toIsoDate(i.aceiteFecha),
+    aceiteObs: text(i.aceiteObs),
+    filtroFecha: i.filtroFecha == null ? undefined : toIsoDate(i.filtroFecha),
+    filtroObs: text(i.filtroObs),
+    observaciones: text(i.observaciones),
+    campos: (i.campos ?? [])
+      .slice()
+      .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0) || a.id - b.id)
+      .map(inventarioCampoJson),
   };
 }
 

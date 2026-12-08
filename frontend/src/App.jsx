@@ -18,6 +18,7 @@ import Ingresos from './views/Ingresos.jsx'
 import Relacion from './views/Relacion.jsx'
 import ServiciosEspeciales from './views/ServiciosEspeciales.jsx'
 import Abonos from './views/Abonos.jsx'
+import Inventariado from './views/Inventariado.jsx'
 import Servicios from './views/Servicios.jsx'
 import './App.css'
 
@@ -66,6 +67,7 @@ function App() {
           {vista === 'relacion' && <Relacion />}
           {vista === 'servicios-especiales' && <ServiciosEspeciales />}
           {vista === 'abonos' && <Abonos />}
+          {vista === 'inventariado' && <Inventariado />}
           {vista === 'servicios' && <Servicios />}
         </Fragment>
       </main>

@@ -43,7 +43,9 @@ const fs = __importStar(require("fs"));
 const os = __importStar(require("os"));
 const path = __importStar(require("path"));
 const testing_1 = require("@nestjs/testing");
+const typeorm_1 = require("typeorm");
 const app_module_1 = require("../src/app.module");
+const migraciones_1 = require("../src/common/migraciones");
 const ROOT = path.resolve(__dirname, '..');
 const SEED = path.join(ROOT, 'test', 'seed.db');
 function tmpDb(nombre) {
@@ -73,6 +75,7 @@ async function crearNest(dbPath) {
     const moduleRef = await testing_1.Test.createTestingModule({ imports: [app_module_1.AppModule] }).compile();
     const app = moduleRef.createNestApplication();
     await app.init();
+    await (0, migraciones_1.aplicarMigraciones)(app.get(typeorm_1.DataSource));
     return app;
 }
 async function pasoNest(app, p) {

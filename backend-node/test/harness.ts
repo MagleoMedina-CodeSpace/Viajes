@@ -3,7 +3,9 @@ import * as os from 'os';
 import * as path from 'path';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
+import { aplicarMigraciones } from '../src/common/migraciones';
 
 const ROOT = path.resolve(__dirname, '..');
 const SEED = path.join(ROOT, 'test', 'seed.db');
@@ -52,6 +54,8 @@ export async function crearNest(dbPath: string): Promise<INestApplication> {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   const app = moduleRef.createNestApplication();
   await app.init();
+  // Igual que main.ts: la siembra puede no tener las tablas nuevas.
+  await aplicarMigraciones(app.get(DataSource));
   return app;
 }
 

@@ -277,6 +277,19 @@ export default function Sidebar({ vista, onNavigate, onTasa, onPullCompletado })
 
         <button
           type="button"
+          className={`nav-tasa${vista === 'inventariado' ? ' activo' : ''}`}
+          onClick={() => onNavigate('inventariado')}
+          title="Inventariado"
+        >
+          <span className="nav-padre-eti">
+            <FiClipboard aria-hidden="true" />
+            <span className="txt">Inventariado</span>
+          </span>
+          <span className="etiqueta">vehículos</span>
+        </button>
+
+        <button
+          type="button"
           className={`nav-tasa${vista === 'servicios-especiales' ? ' activo' : ''}`}
           onClick={() => onNavigate('servicios-especiales')}
           title="Servicios especiales"

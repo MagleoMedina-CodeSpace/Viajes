@@ -104,6 +104,50 @@ const COLUMNAS: ColumnaNueva[] = [
       descripcion varchar(200) NULL
     )`,
   },
+  {
+    tabla: 'inventarios',
+    columna: 'id',
+    ddl: `CREATE TABLE IF NOT EXISTS inventarios (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      vehiculo_id bigint NOT NULL REFERENCES vehiculos(id),
+      fecha integer NOT NULL,
+      kilometraje real NULL,
+      cauchos_pct integer NOT NULL DEFAULT 0,
+      cauchos_obs varchar(300) NULL,
+      bateria_pct integer NOT NULL DEFAULT 0,
+      bateria_obs varchar(300) NULL,
+      luces_pct integer NOT NULL DEFAULT 0,
+      luces_obs varchar(300) NULL,
+      aire_pct integer NOT NULL DEFAULT 0,
+      aire_obs varchar(300) NULL,
+      gato integer NOT NULL DEFAULT 0,
+      gato_obs varchar(300) NULL,
+      triangulo integer NOT NULL DEFAULT 0,
+      triangulo_obs varchar(300) NULL,
+      papeles integer NOT NULL DEFAULT 0,
+      papeles_obs varchar(300) NULL,
+      lona integer NOT NULL DEFAULT 0,
+      lona_obs varchar(300) NULL,
+      extintor integer NOT NULL DEFAULT 0,
+      extintor_obs varchar(300) NULL,
+      aceite_fecha integer NULL,
+      aceite_obs varchar(300) NULL,
+      filtro_fecha integer NULL,
+      filtro_obs varchar(300) NULL,
+      observaciones varchar(1000) NULL
+    )`,
+  },
+  {
+    tabla: 'inventario_campos',
+    columna: 'id',
+    ddl: `CREATE TABLE IF NOT EXISTS inventario_campos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      inventario_id bigint NOT NULL REFERENCES inventarios(id) ON DELETE CASCADE,
+      titulo varchar(100) NOT NULL DEFAULT '',
+      descripcion varchar(300) NULL,
+      orden integer NOT NULL DEFAULT 0
+    )`,
+  },
 ];
 
 /**

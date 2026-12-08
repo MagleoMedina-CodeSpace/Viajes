@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Query, Res } from '@nestjs/common';
+import { Controller, Get, Param, ParseIntPipe, Query, Res } from '@nestjs/common';
 import { Response } from 'express';
 import { ExportService } from '../service/export.service';
 import { ReporteEmpresaService } from '../service/reporte-empresa.service';
@@ -8,6 +8,7 @@ import { GastosGasoilService } from '../service/gastos-gasoil.service';
 import { GasoilEstacionarioService } from '../service/gasoil-estacionario.service';
 import { IngresosService } from '../service/ingresos.service';
 import { ServiciosEspecialesService } from '../service/servicios-especiales.service';
+import { InventarioPdfService } from '../service/inventario-pdf.service';
 import { ServiciosService } from '../service/servicios.service';
 import {
   RelacionReportesService,
@@ -55,6 +56,7 @@ export class ExportController {
     private readonly relacionServicio: RelacionReportesService,
     private readonly serviciosEspeciales: ServiciosEspecialesService,
     private readonly serviciosServicio: ServiciosService,
+    private readonly inventarioPdf: InventarioPdfService,
   ) {}
 
   /** Nombre base "<prefijo>_<empresa>_<desde>_<hasta>" para adjuntar. */
@@ -306,6 +308,19 @@ export class ExportController {
     const nombre = await this.nombre(idEmpresa, 'abonos', desde, hasta);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombre}.pdf"`);
+    res.setHeader('Content-Length', String(buffer.length));
+    res.end(buffer);
+  }
+
+  /** PDF del inventario de un vehículo (una hoja). */
+  @Get('inventarios/:id')
+  async pdfInventario(
+    @Res() res: Response,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    const buffer = await this.inventarioPdf.crearPdf(id);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="inventario_${id}.pdf"`);
     res.setHeader('Content-Length', String(buffer.length));
     res.end(buffer);
   }

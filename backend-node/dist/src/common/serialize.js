@@ -19,6 +19,8 @@ exports.gasoilEstacionarioJson = gasoilEstacionarioJson;
 exports.servicioJson = servicioJson;
 exports.abonoJson = abonoJson;
 exports.ingresoJson = ingresoJson;
+exports.inventarioCampoJson = inventarioCampoJson;
+exports.inventarioJson = inventarioJson;
 exports.viajeJson = viajeJson;
 const dates_1 = require("./dates");
 const num = (value) => value == null ? undefined : Number(value);
@@ -190,6 +192,49 @@ function ingresoJson(i) {
         iva: num(i.iva),
         montoDivisa: num(i.montoDivisa),
         montoBs: num(i.montoBs),
+    };
+}
+function inventarioCampoJson(c) {
+    return {
+        id: c.id,
+        titulo: text(c.titulo),
+        descripcion: text(c.descripcion),
+        orden: num(c.orden),
+    };
+}
+function inventarioJson(i) {
+    return {
+        id: i.id,
+        vehiculo: i.vehiculo ? vehiculoJson(i.vehiculo) : undefined,
+        fecha: i.fecha == null ? undefined : (0, dates_1.toIsoDate)(i.fecha),
+        kilometraje: num(i.kilometraje),
+        cauchosPct: num(i.cauchosPct),
+        cauchosObs: text(i.cauchosObs),
+        bateriaPct: num(i.bateriaPct),
+        bateriaObs: text(i.bateriaObs),
+        lucesPct: num(i.lucesPct),
+        lucesObs: text(i.lucesObs),
+        airePct: num(i.airePct),
+        aireObs: text(i.aireObs),
+        gato: Boolean(i.gato),
+        gatoObs: text(i.gatoObs),
+        triangulo: Boolean(i.triangulo),
+        trianguloObs: text(i.trianguloObs),
+        papeles: Boolean(i.papeles),
+        papelesObs: text(i.papelesObs),
+        lona: Boolean(i.lona),
+        lonaObs: text(i.lonaObs),
+        extintor: Boolean(i.extintor),
+        extintorObs: text(i.extintorObs),
+        aceiteFecha: i.aceiteFecha == null ? undefined : (0, dates_1.toIsoDate)(i.aceiteFecha),
+        aceiteObs: text(i.aceiteObs),
+        filtroFecha: i.filtroFecha == null ? undefined : (0, dates_1.toIsoDate)(i.filtroFecha),
+        filtroObs: text(i.filtroObs),
+        observaciones: text(i.observaciones),
+        campos: (i.campos ?? [])
+            .slice()
+            .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0) || a.id - b.id)
+            .map(inventarioCampoJson),
     };
 }
 function viajeJson(v) {
