@@ -46,4 +46,4 @@ process.on('SIGINT', cerrar);
 process.on('SIGTERM', cerrar);
 
 lanzar('back', resolve(ROOT, 'backend-node'), 'pnpm exec nest start --watch');
-lanzar('front', resolve(ROOT, 'frontend'), 'pnpm exec vite');
+lanzar('front', resolve(ROOT, 'frontend'), 'pnpm run dev');

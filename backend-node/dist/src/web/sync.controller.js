@@ -29,6 +29,9 @@ let SyncController = class SyncController {
     async pull(body) {
         return this.servicio.pullFromTurso(body.password);
     }
+    async merge(body) {
+        return this.servicio.mergeDesdeTurso(body?.password ?? '');
+    }
 };
 exports.SyncController = SyncController;
 __decorate([
@@ -51,6 +54,14 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", Promise)
 ], SyncController.prototype, "pull", null);
+__decorate([
+    (0, common_1.HttpCode)(common_1.HttpStatus.OK),
+    (0, common_1.Post)('merge'),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], SyncController.prototype, "merge", null);
 exports.SyncController = SyncController = __decorate([
     (0, common_1.Controller)('api/sync'),
     __metadata("design:paramtypes", [turso_sync_service_1.TursoSyncService])

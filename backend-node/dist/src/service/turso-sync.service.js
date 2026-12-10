@@ -92,6 +92,33 @@ let TursoSyncService = TursoSyncService_1 = class TursoSyncService {
         }
         return { exito: true, mensaje: stdout.trim() || 'Pull completado' };
     }
+    async mergeDesdeTurso(password) {
+        if (password !== '30696510') {
+            return { exito: false, mensaje: 'Contraseña incorrecta' };
+        }
+        const script = (0, node_path_1.join)(process.cwd(), 'scripts', 'sync-local-desde-turso.js');
+        this.dbSaver.cancelar();
+        let stdout = '';
+        try {
+            const salida = await ejecutar('node', [script], { env: process.env });
+            stdout = salida.stdout ?? '';
+        }
+        catch (e) {
+            return { exito: false, mensaje: e.message };
+        }
+        try {
+            await this.recargarBaseLocal();
+        }
+        catch (e) {
+            return {
+                exito: false,
+                mensaje: `SYNC_LOCAL quedó en disco, pero el backend no pudo recargarlo: ${e.message}`,
+            };
+        }
+        this.logger.log(stdout.trim());
+        const resumen = stdout.trim().split('\n').slice(-6).join('\n');
+        return { exito: true, mensaje: resumen || 'SYNC_LOCAL completado' };
+    }
     async recargarBaseLocal() {
         this.dbSaver.cancelar();
         const driver = this.dataSource.driver;

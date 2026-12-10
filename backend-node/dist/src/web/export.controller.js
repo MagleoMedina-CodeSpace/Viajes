@@ -23,6 +23,7 @@ const gasoil_estacionario_service_1 = require("../service/gasoil-estacionario.se
 const ingresos_service_1 = require("../service/ingresos.service");
 const servicios_especiales_service_1 = require("../service/servicios-especiales.service");
 const inventario_pdf_service_1 = require("../service/inventario-pdf.service");
+const etiqueta_pdf_service_1 = require("../service/etiqueta-pdf.service");
 const inspeccion_pdf_service_1 = require("../service/inspeccion-pdf.service");
 const servicios_service_1 = require("../service/servicios.service");
 const relacion_reportes_service_1 = require("../service/relacion-reportes.service");
@@ -60,7 +61,8 @@ let ExportController = class ExportController {
     serviciosServicio;
     inventarioPdf;
     inspeccionPdf;
-    constructor(servicio, reporteServicio, empresaRepo, tituloViajeRepo, gastosServicio, impuestosServicio, gasoilServicio, estacionarioServicio, ingresosServicio, relacionServicio, serviciosEspeciales, serviciosServicio, inventarioPdf, inspeccionPdf) {
+    etiquetaPdf;
+    constructor(servicio, reporteServicio, empresaRepo, tituloViajeRepo, gastosServicio, impuestosServicio, gasoilServicio, estacionarioServicio, ingresosServicio, relacionServicio, serviciosEspeciales, serviciosServicio, inventarioPdf, inspeccionPdf, etiquetaPdf) {
         this.servicio = servicio;
         this.reporteServicio = reporteServicio;
         this.empresaRepo = empresaRepo;
@@ -75,6 +77,7 @@ let ExportController = class ExportController {
         this.serviciosServicio = serviciosServicio;
         this.inventarioPdf = inventarioPdf;
         this.inspeccionPdf = inspeccionPdf;
+        this.etiquetaPdf = etiquetaPdf;
     }
     async nombre(empresaId, prefijo, desde, hasta) {
         const empresa = empresaId != null ? await this.empresaRepo.findById(empresaId) : null;
@@ -239,6 +242,20 @@ let ExportController = class ExportController {
         const buffer = await this.inspeccionPdf.crearPdfPlantilla();
         res.setHeader('Content-Type', 'application/pdf');
         res.setHeader('Content-Disposition', 'attachment; filename="plantilla_inspeccion_preoperacional.pdf"');
+        res.setHeader('Content-Length', String(buffer.length));
+        res.end(buffer);
+    }
+    async pdfEtiquetas(res) {
+        const buffer = await this.etiquetaPdf.crearPdfTodas();
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', 'attachment; filename="etiquetas_mantenimiento.pdf"');
+        res.setHeader('Content-Length', String(buffer.length));
+        res.end(buffer);
+    }
+    async pdfEtiqueta(res, id) {
+        const buffer = await this.etiquetaPdf.crearPdf(id);
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="etiqueta_${id}.pdf"`);
         res.setHeader('Content-Length', String(buffer.length));
         res.end(buffer);
     }
@@ -488,6 +505,21 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], ExportController.prototype, "plantillaInspeccion", null);
 __decorate([
+    (0, common_1.Get)('etiquetas'),
+    __param(0, (0, common_1.Res)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], ExportController.prototype, "pdfEtiquetas", null);
+__decorate([
+    (0, common_1.Get)('etiquetas/:id'),
+    __param(0, (0, common_1.Res)()),
+    __param(1, (0, common_1.Param)('id', common_1.ParseIntPipe)),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Number]),
+    __metadata("design:returntype", Promise)
+], ExportController.prototype, "pdfEtiqueta", null);
+__decorate([
     (0, common_1.Get)('inventarios/:id'),
     __param(0, (0, common_1.Res)()),
     __param(1, (0, common_1.Param)('id', common_1.ParseIntPipe)),
@@ -622,6 +654,7 @@ exports.ExportController = ExportController = __decorate([
         servicios_especiales_service_1.ServiciosEspecialesService,
         servicios_service_1.ServiciosService,
         inventario_pdf_service_1.InventarioPdfService,
-        inspeccion_pdf_service_1.InspeccionPdfService])
+        inspeccion_pdf_service_1.InspeccionPdfService,
+        etiqueta_pdf_service_1.EtiquetaPdfService])
 ], ExportController);
 //# sourceMappingURL=export.controller.js.map

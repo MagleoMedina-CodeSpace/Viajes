@@ -34,6 +34,7 @@ const titulo_servicio_entity_1 = require("./domain/titulo-servicio.entity");
 const servicio_especial_entity_1 = require("./domain/servicio-especial.entity");
 const inventario_entity_1 = require("./domain/inventario.entity");
 const inventario_campo_entity_1 = require("./domain/inventario-campo.entity");
+const etiqueta_mantenimiento_entity_1 = require("./domain/etiqueta-mantenimiento.entity");
 const vehiculo_entity_1 = require("./domain/vehiculo.entity");
 const viaje_entity_1 = require("./domain/viaje.entity");
 const servicio_entity_1 = require("./domain/servicio.entity");
@@ -56,6 +57,7 @@ const titulo_viaje_repository_1 = require("./repo/titulo-viaje.repository");
 const titulo_servicio_repository_1 = require("./repo/titulo-servicio.repository");
 const servicio_especial_repository_1 = require("./repo/servicio-especial.repository");
 const inventario_repository_1 = require("./repo/inventario.repository");
+const etiqueta_mantenimiento_repository_1 = require("./repo/etiqueta-mantenimiento.repository");
 const vehiculo_repository_1 = require("./repo/vehiculo.repository");
 const viaje_repository_1 = require("./repo/viaje.repository");
 const tasa_service_1 = require("./service/tasa.service");
@@ -69,6 +71,7 @@ const reporte_empresa_service_1 = require("./service/reporte-empresa.service");
 const relacion_reportes_service_1 = require("./service/relacion-reportes.service");
 const servicios_especiales_service_1 = require("./service/servicios-especiales.service");
 const inventario_pdf_service_1 = require("./service/inventario-pdf.service");
+const etiqueta_pdf_service_1 = require("./service/etiqueta-pdf.service");
 const servicios_service_1 = require("./service/servicios.service");
 const inspeccion_pdf_service_1 = require("./service/inspeccion-pdf.service");
 const turso_sync_service_1 = require("./service/turso-sync.service");
@@ -90,6 +93,7 @@ const titulos_viaje_controller_1 = require("./web/titulos-viaje.controller");
 const titulos_servicio_controller_1 = require("./web/titulos-servicio.controller");
 const servicios_especiales_controller_1 = require("./web/servicios-especiales.controller");
 const inventarios_controller_1 = require("./web/inventarios.controller");
+const etiquetas_controller_1 = require("./web/etiquetas.controller");
 const vehiculos_controller_1 = require("./web/vehiculos.controller");
 const viajes_controller_1 = require("./web/viajes.controller");
 const tasa_controller_1 = require("./web/tasa.controller");
@@ -124,6 +128,7 @@ const ENTIDADES = [
     servicio_especial_entity_1.ServicioEspecial,
     inventario_entity_1.Inventario,
     inventario_campo_entity_1.InventarioCampo,
+    etiqueta_mantenimiento_entity_1.EtiquetaMantenimiento,
     vehiculo_entity_1.Vehiculo,
     viaje_entity_1.Viaje,
 ];
@@ -169,6 +174,7 @@ exports.AppModule = AppModule = __decorate([
             titulos_servicio_controller_1.TituloServicioController,
             servicios_especiales_controller_1.ServicioEspecialController,
             inventarios_controller_1.InventariosController,
+            etiquetas_controller_1.EtiquetasController,
             vehiculos_controller_1.VehiculoController,
             viajes_controller_1.ViajeController,
             tasa_controller_1.TasaController,
@@ -197,6 +203,8 @@ exports.AppModule = AppModule = __decorate([
             servicio_especial_repository_1.ServicioEspecialRepository,
             inventario_repository_1.InventarioRepository,
             inventario_pdf_service_1.InventarioPdfService,
+            etiqueta_mantenimiento_repository_1.EtiquetaMantenimientoRepository,
+            etiqueta_pdf_service_1.EtiquetaPdfService,
             vehiculo_repository_1.VehiculoRepository,
             viaje_repository_1.ViajeRepository,
             tasa_service_1.TasaService,

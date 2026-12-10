@@ -18,6 +18,7 @@ import { TituloServicio } from '../domain/titulo-servicio.entity';
 import { ServicioEspecial } from '../domain/servicio-especial.entity';
 import { Inventario } from '../domain/inventario.entity';
 import { InventarioCampo } from '../domain/inventario-campo.entity';
+import { EtiquetaMantenimiento } from '../domain/etiqueta-mantenimiento.entity';
 import { Vehiculo } from '../domain/vehiculo.entity';
 import { Viaje } from '../domain/viaje.entity';
 import { toIsoDate, toIsoDateTime, round2 } from './dates';
@@ -212,6 +213,20 @@ export function ingresoJson(i: Ingreso) {
     iva: num(i.iva),
     montoDivisa: num(i.montoDivisa),
     montoBs: num(i.montoBs),
+  };
+}
+
+export function etiquetaJson(e: EtiquetaMantenimiento) {
+  return {
+    id: e.id,
+    vehiculo: e.vehiculo ? vehiculoJson(e.vehiculo) : undefined,
+    fecha: e.fecha == null ? undefined : toIsoDate(e.fecha),
+    kilometraje: num(e.kilometraje),
+    proximoKm: num(e.proximoKm),
+    aceiteMarca: text(e.aceiteMarca),
+    filtroAceite: num(e.filtroAceite),
+    filtroAire: num(e.filtroAire),
+    filtroGasoil: num(e.filtroGasoil),
   };
 }
 

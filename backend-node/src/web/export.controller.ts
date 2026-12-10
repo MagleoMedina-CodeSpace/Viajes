@@ -9,6 +9,7 @@ import { GasoilEstacionarioService } from '../service/gasoil-estacionario.servic
 import { IngresosService } from '../service/ingresos.service';
 import { ServiciosEspecialesService } from '../service/servicios-especiales.service';
 import { InventarioPdfService } from '../service/inventario-pdf.service';
+import { EtiquetaPdfService } from '../service/etiqueta-pdf.service';
 import { InspeccionPdfService } from '../service/inspeccion-pdf.service';
 import { ServiciosService } from '../service/servicios.service';
 import {
@@ -59,6 +60,7 @@ export class ExportController {
     private readonly serviciosServicio: ServiciosService,
     private readonly inventarioPdf: InventarioPdfService,
     private readonly inspeccionPdf: InspeccionPdfService,
+    private readonly etiquetaPdf: EtiquetaPdfService,
   ) {}
 
   /** Nombre base "<prefijo>_<empresa>_<desde>_<hasta>" para adjuntar. */
@@ -333,6 +335,26 @@ export class ExportController {
       'Content-Disposition',
       'attachment; filename="plantilla_inspeccion_preoperacional.pdf"',
     );
+    res.setHeader('Content-Length', String(buffer.length));
+    res.end(buffer);
+  }
+
+  /** Hoja con todas las pegatinas y guías de corte (carta horizontal). */
+  @Get('etiquetas')
+  async pdfEtiquetas(@Res() res: Response) {
+    const buffer = await this.etiquetaPdf.crearPdfTodas();
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', 'attachment; filename="etiquetas_mantenimiento.pdf"');
+    res.setHeader('Content-Length', String(buffer.length));
+    res.end(buffer);
+  }
+
+  /** Pegatina de mantenimiento (100 × 70 mm). */
+  @Get('etiquetas/:id')
+  async pdfEtiqueta(@Res() res: Response, @Param('id', ParseIntPipe) id: number) {
+    const buffer = await this.etiquetaPdf.crearPdf(id);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="etiqueta_${id}.pdf"`);
     res.setHeader('Content-Length', String(buffer.length));
     res.end(buffer);
   }

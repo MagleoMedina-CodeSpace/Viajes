@@ -772,6 +772,27 @@
   align-items: center;
 }
 
+/* Input con sufijo «Km» al final (etiquetas). */
+.campo-km {
+  position: relative;
+  display: block;
+}
+
+.campo-km input {
+  padding-right: 34px;
+}
+
+.km-sufijo {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  pointer-events: none;
+}
+
 /* Inventariado: bloques en filas verticales (seguridad y mantenimiento). */
 .lista-vertical {
   display: flex;

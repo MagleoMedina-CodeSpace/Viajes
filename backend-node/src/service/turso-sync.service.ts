@@ -119,6 +119,39 @@ export class TursoSyncService {
   }
 
   /**
+   * «SYNC_LOCAL»: trae de Turso conservando los datos locales (fusión de
+   * bajada) y recarga la base en memoria. Después el usuario sube con
+   * «Sincronizar ahora».
+   */
+  async mergeDesdeTurso(password: string): Promise<{ exito: boolean; mensaje: string }> {
+    if (password !== '30696510') {
+      return { exito: false, mensaje: 'Contraseña incorrecta' };
+    }
+    const script = join(process.cwd(), 'scripts', 'sync-local-desde-turso.js');
+    // Sin volcados pendientes: el script aborta si la base cambia mientras corre.
+    this.dbSaver.cancelar();
+    let stdout = '';
+    try {
+      // Async a proposito: la fusión puede tardar y el backend debe responder.
+      const salida = await ejecutar('node', [script], { env: process.env });
+      stdout = salida.stdout ?? '';
+    } catch (e: any) {
+      return { exito: false, mensaje: e.message };
+    }
+    try {
+      await this.recargarBaseLocal();
+    } catch (e) {
+      return {
+        exito: false,
+        mensaje: `SYNC_LOCAL quedó en disco, pero el backend no pudo recargarlo: ${(e as Error).message}`,
+      };
+    }
+    this.logger.log(stdout.trim());
+    const resumen = stdout.trim().split('\n').slice(-6).join('\n');
+    return { exito: true, mensaje: resumen || 'SYNC_LOCAL completado' };
+  }
+
+  /**
    * TypeORM corre sobre sqljs: la base vive en memoria y `autoSave` la escribe a
    * data/viajes.db tras cada operacion. El pull solo reemplaza el archivo, asi
    * que hay que importarlo otra vez en el driver; sin esto la interfaz seguira

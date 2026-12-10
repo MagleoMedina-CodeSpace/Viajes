@@ -19,6 +19,7 @@ exports.gasoilEstacionarioJson = gasoilEstacionarioJson;
 exports.servicioJson = servicioJson;
 exports.abonoJson = abonoJson;
 exports.ingresoJson = ingresoJson;
+exports.etiquetaJson = etiquetaJson;
 exports.inventarioCampoJson = inventarioCampoJson;
 exports.inventarioJson = inventarioJson;
 exports.viajeJson = viajeJson;
@@ -192,6 +193,19 @@ function ingresoJson(i) {
         iva: num(i.iva),
         montoDivisa: num(i.montoDivisa),
         montoBs: num(i.montoBs),
+    };
+}
+function etiquetaJson(e) {
+    return {
+        id: e.id,
+        vehiculo: e.vehiculo ? vehiculoJson(e.vehiculo) : undefined,
+        fecha: e.fecha == null ? undefined : (0, dates_1.toIsoDate)(e.fecha),
+        kilometraje: num(e.kilometraje),
+        proximoKm: num(e.proximoKm),
+        aceiteMarca: text(e.aceiteMarca),
+        filtroAceite: num(e.filtroAceite),
+        filtroAire: num(e.filtroAire),
+        filtroGasoil: num(e.filtroGasoil),
     };
 }
 function inventarioCampoJson(c) {

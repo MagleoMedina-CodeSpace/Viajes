@@ -22,4 +22,11 @@ export class SyncController {
   async pull(@Body() body: { password: string }) {
     return this.servicio.pullFromTurso(body.password);
   }
+
+  /** SYNC_LOCAL: trae de Turso sin perder los datos locales. */
+  @HttpCode(HttpStatus.OK)
+  @Post('merge')
+  async merge(@Body() body: { password: string }) {
+    return this.servicio.mergeDesdeTurso(body?.password ?? '');
+  }
 }

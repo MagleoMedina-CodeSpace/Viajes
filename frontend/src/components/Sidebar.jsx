@@ -63,6 +63,7 @@ export default function Sidebar({ vista, onNavigate, onTasa, onPullCompletado })
   const [sincronizando, setSincronizando] = useState(false)
   const [errorSync, setErrorSync] = useState('')
   const [claveAbierta, setClaveAbierta] = useState(false)
+  const [accionClave, setAccionClave] = useState('pull')
   const [clave, setClave] = useState('')
   const [errorClave, setErrorClave] = useState('')
   const [servidor, setServidor] = useState(null)
@@ -117,7 +118,8 @@ export default function Sidebar({ vista, onNavigate, onTasa, onPullCompletado })
     }
   }
 
-  function abrirClave() {
+  function abrirClave(accion = 'pull') {
+    setAccionClave(accion)
     setClave('')
     setErrorClave('')
     setClaveAbierta(true)
@@ -139,7 +141,8 @@ export default function Sidebar({ vista, onNavigate, onTasa, onPullCompletado })
     setErrorSync('')
     setSincronizando(true)
     try {
-      const res = await api.post('/sync/pull', { password: clave })
+      const ruta = accionClave === 'merge' ? '/sync/merge' : '/sync/pull'
+      const res = await api.post(ruta, { password: clave })
       if (res.exito) {
         setSync({
           fecha: new Date().toISOString(),
@@ -323,6 +326,18 @@ export default function Sidebar({ vista, onNavigate, onTasa, onPullCompletado })
           <button
             type="button"
             className="nav-tasa btn-sync"
+            onClick={() => abrirClave('merge')}
+            disabled={sincronizando}
+            title="SYNC_LOCAL: trae de Turso conservando los datos locales"
+          >
+            <span className="nav-padre-eti">
+              <FiDownload className={sincronizando ? 'girando' : ''} aria-hidden="true" />
+              <span className="txt">SYNC_LOCAL</span>
+            </span>
+          </button>
+          <button
+            type="button"
+            className="nav-tasa btn-sync"
             onClick={sincronizarAhora}
             disabled={sincronizando}
             title="Sincronizar ahora"
@@ -335,7 +350,7 @@ export default function Sidebar({ vista, onNavigate, onTasa, onPullCompletado })
           <button
             type="button"
             className="nav-tasa btn-sync pull-btn"
-            onClick={abrirClave}
+            onClick={() => abrirClave('pull')}
             disabled={sincronizando}
             title="Pull Turso"
           >
@@ -365,9 +380,16 @@ export default function Sidebar({ vista, onNavigate, onTasa, onPullCompletado })
       </footer>
 
       {claveAbierta && (
-        <Modal titulo="Clave de seguridad" onClose={cerrarClave}>
+        <Modal
+          titulo={accionClave === 'merge' ? 'SYNC_LOCAL' : 'Clave de seguridad'}
+          onClose={cerrarClave}
+        >
           <form className="form" onSubmit={manejarPullTurso}>
-            <p className="ayuda">Clave para extraer los datos de Turso.</p>
+            <p className="ayuda">
+              {accionClave === 'merge'
+                ? 'Trae los datos de Turso sin perder los locales. Después pulse «Sincronizar ahora».'
+                : 'Clave para extraer los datos de Turso (reemplaza la base local).'}
+            </p>
             <label>
               Clave
               <input
@@ -381,7 +403,8 @@ export default function Sidebar({ vista, onNavigate, onTasa, onPullCompletado })
             {errorClave && <p className="error">{errorClave}</p>}
             <div className="acciones">
               <button type="submit" className="btn primario">
-                <FiDownload aria-hidden="true" /> Extraer datos
+                <FiDownload aria-hidden="true" />{' '}
+                {accionClave === 'merge' ? 'Ejecutar SYNC_LOCAL' : 'Extraer datos'}
               </button>
               <button type="button" className="btn" onClick={cerrarClave}>
                 Cancelar

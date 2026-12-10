@@ -8,12 +8,14 @@ import {
   nombreVehiculo,
 } from '../api/inventario.js'
 import InventarioForm from '../components/InventarioForm.jsx'
+import EtiquetasMantenimiento from '../components/EtiquetasMantenimiento.jsx'
 import Confirmar from '../components/Confirmar.jsx'
 import VistaPreviaPdf from '../components/VistaPreviaPdf.jsx'
 
 const PESTANAS = [
   { id: 'registrar', label: 'Registrar' },
   { id: 'consultar', label: 'Consultar' },
+  { id: 'etiquetas', label: 'Etiquetas' },
 ]
 
 /** Inventariado: registrar, consultar, editar y eliminar inventarios. */
@@ -128,7 +130,7 @@ export default function Inventariado() {
   }
 
   return (
-    <div className={`vista${pestana === 'consultar' ? ' ancha' : ''}`}>
+    <div className={`vista${pestana === 'registrar' ? '' : ' ancha'}`}>
       <header className="vista-cab">
         <div>
           <h1>Inventariado</h1>
@@ -182,6 +184,8 @@ export default function Inventariado() {
           </div>
         </section>
       )}
+
+      {pestana === 'etiquetas' && <EtiquetasMantenimiento vehiculos={vehiculos} />}
 
       {pestana === 'consultar' && (
         <>

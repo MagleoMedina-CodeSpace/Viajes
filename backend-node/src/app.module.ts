@@ -25,6 +25,7 @@ import { TituloServicio } from './domain/titulo-servicio.entity';
 import { ServicioEspecial } from './domain/servicio-especial.entity';
 import { Inventario } from './domain/inventario.entity';
 import { InventarioCampo } from './domain/inventario-campo.entity';
+import { EtiquetaMantenimiento } from './domain/etiqueta-mantenimiento.entity';
 import { Vehiculo } from './domain/vehiculo.entity';
 import { Viaje } from './domain/viaje.entity';
 import { Servicio } from './domain/servicio.entity';
@@ -47,6 +48,7 @@ import { TituloViajeRepository } from './repo/titulo-viaje.repository';
 import { TituloServicioRepository } from './repo/titulo-servicio.repository';
 import { ServicioEspecialRepository } from './repo/servicio-especial.repository';
 import { InventarioRepository } from './repo/inventario.repository';
+import { EtiquetaMantenimientoRepository } from './repo/etiqueta-mantenimiento.repository';
 import { VehiculoRepository } from './repo/vehiculo.repository';
 import { ViajeRepository } from './repo/viaje.repository';
 import { TasaService } from './service/tasa.service';
@@ -60,6 +62,7 @@ import { ReporteEmpresaService } from './service/reporte-empresa.service';
 import { RelacionReportesService } from './service/relacion-reportes.service';
 import { ServiciosEspecialesService } from './service/servicios-especiales.service';
 import { InventarioPdfService } from './service/inventario-pdf.service';
+import { EtiquetaPdfService } from './service/etiqueta-pdf.service';
 import { ServiciosService } from './service/servicios.service';
 import { InspeccionPdfService } from './service/inspeccion-pdf.service';
 import { TursoSyncService } from './service/turso-sync.service';
@@ -81,6 +84,7 @@ import { TituloViajeController } from './web/titulos-viaje.controller';
 import { TituloServicioController } from './web/titulos-servicio.controller';
 import { ServicioEspecialController } from './web/servicios-especiales.controller';
 import { InventariosController } from './web/inventarios.controller';
+import { EtiquetasController } from './web/etiquetas.controller';
 import { VehiculoController } from './web/vehiculos.controller';
 import { ViajeController } from './web/viajes.controller';
 import { TasaController } from './web/tasa.controller';
@@ -116,6 +120,7 @@ const ENTIDADES = [
   ServicioEspecial,
   Inventario,
   InventarioCampo,
+  EtiquetaMantenimiento,
   Vehiculo,
   Viaje,
 ];
@@ -161,6 +166,7 @@ const ENTIDADES = [
     TituloServicioController,
     ServicioEspecialController,
     InventariosController,
+    EtiquetasController,
     VehiculoController,
     ViajeController,
     TasaController,
@@ -189,6 +195,8 @@ const ENTIDADES = [
     ServicioEspecialRepository,
     InventarioRepository,
     InventarioPdfService,
+    EtiquetaMantenimientoRepository,
+    EtiquetaPdfService,
     VehiculoRepository,
     ViajeRepository,
     TasaService,

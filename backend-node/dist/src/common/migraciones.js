@@ -167,6 +167,21 @@ const COLUMNAS = [
             ddl: `ALTER TABLE inventarios ADD COLUMN ${columna}_obs varchar(300) NULL`,
         },
     ]),
+    {
+        tabla: 'etiquetas_mantenimiento',
+        columna: 'id',
+        ddl: `CREATE TABLE IF NOT EXISTS etiquetas_mantenimiento (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      vehiculo_id bigint NOT NULL REFERENCES vehiculos(id),
+      fecha integer NOT NULL,
+      kilometraje real NOT NULL DEFAULT 0,
+      proximo_km real NOT NULL DEFAULT 0,
+      aceite_marca varchar(100) NULL,
+      filtro_aceite real NOT NULL DEFAULT 0,
+      filtro_aire real NOT NULL DEFAULT 0,
+      filtro_gasoil real NOT NULL DEFAULT 0
+    )`,
+    },
 ];
 async function aplicarMigraciones(dataSource) {
     const driver = dataSource.driver;
