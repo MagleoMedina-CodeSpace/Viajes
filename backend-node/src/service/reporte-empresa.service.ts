@@ -282,6 +282,7 @@ export function htmlReporte(params: ReporteHtmlParams): string {
             text-transform: uppercase;
           }
           .tabla-tipos { width: 55%; margin-top: 0; }
+          .tabla-tipos.tabla-gastos { width: 75%; }
           .tabla-tipos th, .tabla-tipos td { font-size: 10pt; padding: 5px 6px; }
           .tabla-tipos td.vacio {
             text-align: center;
@@ -446,6 +447,12 @@ export class ReporteEmpresaService {
       });
     }
 
+    const porTipo = resumirTipos(viajes);
+    const resumenTiposHtml = [
+      htmlResumenTipos(porTipo, color ?? '#8c3b87', conMonto, cabeceraHtml),
+      conMonto ? htmlResumenTipos(porTipo, color ?? '#8c3b87', true, cabeceraHtml, true) : '',
+    ].join('');
+
     const html = htmlReporte({
       nombreEmpresa,
       direccionEmpresa,
@@ -458,12 +465,7 @@ export class ReporteEmpresaService {
       logoUri,
       cabeceraHtml,
       gasoilHtml,
-      resumenTiposHtml: htmlResumenTipos(
-        resumirTipos(viajes),
-        color ?? '#8c3b87',
-        conMonto,
-        cabeceraHtml,
-      ),
+      resumenTiposHtml,
     });
 
     // 5. Generación con Puppeteer

@@ -44,6 +44,43 @@ let StockGasoilService = class StockGasoilService {
             .select('COALESCE(SUM(e.litros), 0)', 'suma'));
         return this.armar(comprado, usado, estacionario);
     }
+    async resumenMensual() {
+        const [compras, viajes, estacionarios] = await Promise.all([
+            this.gastos.find({ select: { fecha: true, litros: true } }),
+            this.viajes.find({ select: { fechaInicio: true, litros: true } }),
+            this.estacionarios.find({ select: { fecha: true, litros: true } }),
+        ]);
+        const mapa = new Map();
+        const acumular = (fecha, litros, campo) => {
+            if (!fecha)
+                return;
+            const d = new Date(fecha);
+            const mes = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+            const fila = mapa.get(mes) ?? { mes, comprado: 0, consumido: 0 };
+            fila[campo] += Number(litros) || 0;
+            mapa.set(mes, fila);
+        };
+        for (const c of compras)
+            acumular(c.fecha, c.litros, 'comprado');
+        for (const v of viajes)
+            acumular(v.fechaInicio, v.litros, 'consumido');
+        for (const e of estacionarios)
+            acumular(e.fecha, e.litros, 'consumido');
+        const filas = [...mapa.values()]
+            .map((f) => ({
+            mes: f.mes,
+            comprado: (0, dates_1.round2)(f.comprado),
+            consumido: (0, dates_1.round2)(f.consumido),
+        }))
+            .sort((a, b) => b.mes.localeCompare(a.mes));
+        return {
+            filas,
+            total: {
+                comprado: (0, dates_1.round2)(filas.reduce((s, f) => s + f.comprado, 0)),
+                consumido: (0, dates_1.round2)(filas.reduce((s, f) => s + f.consumido, 0)),
+            },
+        };
+    }
     async resumen() {
         const comprados = await this.gastos
             .createQueryBuilder('g')

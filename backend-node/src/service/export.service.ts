@@ -84,6 +84,12 @@ const esc = (valor: string | null | undefined): string => {
 const nombreChofer = (v: Viaje) => `${v.chofer?.nombre ?? ''} ${v.chofer?.apellido ?? ''}`.trim();
 const nombreEmpresa = (v: Viaje) => (v.empresa ? v.empresa.nombre : 'Sin empresa');
 const sumaGastos = (v: Viaje) => (v.gastos ?? []).reduce((acc, g) => acc + nulo(g.monto), 0);
+/** Gastos del viaje en $: combustible, peajes, pago chofer y gastos varios (Bs / tasa). */
+const gastosUsd = (v: Viaje) =>
+  enUsd(
+    nulo(v.combustible) + nulo(v.peajes) + nulo(v.pagoChofer) + sumaGastos(v),
+    v.tasa,
+  );
 
 const marca = () => {
   const d = new Date();
@@ -124,12 +130,16 @@ export interface FilaTipoVehiculo {
   tipo: string;
   cantidad: number;
   monto: number;
+  /** Gastos en $ (combustible + peajes + pago chofer + gastos varios). */
+  gastos?: number;
+  /** MONTO VIAJE $ menos gastos. */
+  ganancia?: number;
 }
 
 /**
- * Agrupa viajes por TIPO de vehículo: cantidad de viajes y suma de MONTO
- * VIAJE $ (bruto, sin descontar gastos). Sin vehículo -> «Sin vehículo»;
- * vehículo sin tipo -> «Sin tipo».
+ * Agrupa viajes por TIPO de vehículo: cantidad de viajes, suma de MONTO
+ * VIAJE $ y de gastos en $. Sin vehículo -> «Sin vehículo»; vehículo sin
+ * tipo -> «Sin tipo».
  */
 export function resumirTipos(viajes: Viaje[]): FilaTipoVehiculo[] {
   const grupos = new Map<string, FilaTipoVehiculo>();
@@ -137,60 +147,86 @@ export function resumirTipos(viajes: Viaje[]): FilaTipoVehiculo[] {
     const tipo = v.vehiculo
       ? (v.vehiculo.tipo?.trim() || 'Sin tipo')
       : 'Sin vehículo';
-    const fila = grupos.get(tipo) ?? { tipo, cantidad: 0, monto: 0 };
+    const fila = grupos.get(tipo) ?? { tipo, cantidad: 0, monto: 0, gastos: 0 };
     fila.cantidad += 1;
     fila.monto += nulo(v.montoViaje);
+    fila.gastos = (fila.gastos ?? 0) + gastosUsd(v);
     grupos.set(tipo, fila);
   }
   const especiales = new Set(['Sin tipo', 'Sin vehículo']);
-  return [...grupos.values()].sort((a, b) => {
-    const ea = especiales.has(a.tipo) ? 1 : 0;
-    const eb = especiales.has(b.tipo) ? 1 : 0;
-    if (ea !== eb) return ea - eb;
-    return a.tipo.localeCompare(b.tipo, 'es');
-  });
+  return [...grupos.values()]
+    .map((f) => {
+      const monto = round2(f.monto);
+      const gastos = round2(f.gastos ?? 0);
+      return { ...f, monto, gastos, ganancia: round2(monto - gastos) };
+    })
+    .sort((a, b) => {
+      const ea = especiales.has(a.tipo) ? 1 : 0;
+      const eb = especiales.has(b.tipo) ? 1 : 0;
+      if (ea !== eb) return ea - eb;
+      return a.tipo.localeCompare(b.tipo, 'es');
+    });
 }
 
 /**
  * Página aparte al final de todos los PDF del módulo: resumen por tipo de
  * vehículo (viajes y $) con fila TOTAL. `conMonto: false` omite la columna
  * de dinero: sirve al reporte «sin montos», que no debe mostrar importes.
+ * `conGastos` agrega GASTOS y GANANCIA en otra página.
  */
 export function htmlResumenTipos(
   filas: FilaTipoVehiculo[],
   color = '#26324a',
   conMonto = true,
   cabeceraHtml = '',
+  conGastos = false,
 ): string {
   const totalCantidad = filas.reduce((s, f) => s + f.cantidad, 0);
-  const totalMonto = filas.reduce((s, f) => s + f.monto, 0);
+  const totalMonto = round2(filas.reduce((s, f) => s + f.monto, 0));
+  const totalGastos = round2(filas.reduce((s, f) => s + (f.gastos ?? 0), 0));
+  const totalGanancia = round2(
+    filas.reduce((s, f) => s + (f.ganancia ?? round2(f.monto - (f.gastos ?? 0))), 0),
+  );
   const celdaMonto = (valor: string) => (conMonto ? `<td class="num">${valor}</td>` : '');
+  const celdaGastos = (f: FilaTipoVehiculo) =>
+    conGastos
+      ? `<td class="num">${dolar(f.gastos ?? 0)}</td>` +
+        `<td class="num">${dolar(f.ganancia ?? round2(f.monto - (f.gastos ?? 0)))}</td>`
+      : '';
   const cuerpo = filas
     .map(
       (f, i) => `
         <tr${i % 2 === 0 ? '' : ' class="par"'}>
           <td>${esc(f.tipo)}</td>
-          <td class="num">${f.cantidad}</td>${celdaMonto(dolar(f.monto))}
+          <td class="num">${f.cantidad}</td>${celdaMonto(dolar(f.monto))}${celdaGastos(f)}
         </tr>`,
     )
     .join('');
-  const columnas = conMonto ? 3 : 2;
+  const columnas = 2 + (conMonto ? 1 : 0) + (conGastos ? 2 : 0);
   return `
       <div class="pagina-tipos">
       ${cabeceraHtml}
-      <div class="tipos-titulo">Resumen por tipo de vehículo</div>
-      <table class="tabla-tipos">
+      <div class="tipos-titulo">${
+        conGastos ? 'Resumen por tipo de vehículo — gastos y ganancia' : 'Resumen por tipo de vehículo'
+      }</div>
+      <table class="tabla-tipos${conGastos ? ' tabla-gastos' : ''}">
         <thead>
           <tr>
             <th>TIPO DE VEHÍCULO</th>
-            <th class="num">VIAJES</th>${conMonto ? '<th class="num">MONTO VIAJE $</th>' : ''}
+            <th class="num">VIAJES</th>${conMonto ? '<th class="num">MONTO VIAJE $</th>' : ''}${
+              conGastos ? '<th class="num">GASTOS</th><th class="num">GANANCIA</th>' : ''
+            }
           </tr>
         </thead>
         <tbody>${cuerpo || `<tr><td colspan="${columnas}" class="vacio">Sin viajes.</td></tr>`}</tbody>
         <tfoot>
           <tr class="totales">
             <td>TOTAL</td>
-            <td class="num">${totalCantidad}</td>${celdaMonto(dolar(totalMonto))}
+            <td class="num">${totalCantidad}</td>${celdaMonto(dolar(totalMonto))}${
+              conGastos
+                ? `<td class="num">${dolar(totalGastos)}</td><td class="num">${dolar(totalGanancia)}</td>`
+                : ''
+            }
           </tr>
         </tfoot>
       </table>
@@ -444,6 +480,7 @@ export function htmlViajes(viajes: Viaje[], opts: OpcionesViajes = {}): string {
     color = '#26324a',
   } = opts;
   const sumas = sumarViajes(viajes);
+  const porTipo = resumirTipos(viajes);
   const columnas = sinViaticos ? COLUMNAS.filter((c) => c !== 'VIATICOS') : COLUMNAS;
   const titulo =
     tituloPersonalizado != null
@@ -609,6 +646,7 @@ export function htmlViajes(viajes: Viaje[], opts: OpcionesViajes = {}): string {
           .pagina-tipos { page-break-before: always; break-before: page; }
           .tipos-titulo { margin: 0 0 8px; font-size: 16px; font-weight: bold; color: ${color}; }
           .tabla-tipos { width: 55%; margin-bottom: 6px; }
+          .tabla-tipos.tabla-gastos { width: 80%; }
           .tabla-tipos th, .tabla-tipos td { font-size: 12px; padding: 6px 8px; }
           .tabla-tipos th { font-size: 11px; }
           .tabla-tipos td.vacio { text-align: center; color: #6b7280; font-style: italic; padding: 14px; }
@@ -631,7 +669,8 @@ export function htmlViajes(viajes: Viaje[], opts: OpcionesViajes = {}): string {
           <tbody>${cuerpoHtml}</tbody>
         </table>
         ${opts.resumen ? htmlResumenGasoil(opts.resumen, cabeceraHtml, tituloPersonalizado ?? 'todos los vehículos') : ''}
-        ${htmlResumenTipos(resumirTipos(viajes), color, true, cabeceraHtml)}
+        ${htmlResumenTipos(porTipo, color, true, cabeceraHtml)}
+        ${htmlResumenTipos(porTipo, color, true, cabeceraHtml, true)}
         <div class="pie">${pieTexto}</div>
       </body>
       </html>

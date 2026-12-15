@@ -216,16 +216,6 @@ export default function CrearViajePersonalizado() {
         <p className="vacio">
           Necesita registrar un título antes de crear viajes personalizados.
         </p>
-      ) : viajeEditando ? (
-        <CrearViaje
-          key={viajeEditando.id}
-          viaje={viajeEditando}
-          personalizado
-          onGuardado={() => {
-            setViajeEditando(null)
-            cargarViajes(tituloSelId).catch((e) => setError(e.message))
-          }}
-        />
       ) : (
         <CrearViaje key={`nuevo-${tituloSelId}`} personalizado />
       )}
@@ -291,10 +281,7 @@ export default function CrearViajePersonalizado() {
                       <button
                         type="button"
                         className="btn pequeno"
-                        onClick={() => {
-                          setViajeEditando(v)
-                          window.scrollTo({ top: 0, behavior: 'smooth' })
-                        }}
+                        onClick={() => setViajeEditando(v)}
                       >
                         <FiEdit2 aria-hidden="true" /> Editar
                       </button>
@@ -350,6 +337,19 @@ export default function CrearViajePersonalizado() {
           peligro
           onConfirmar={eliminarViaje}
           onCancelar={() => setViajePorEliminar(null)}
+        />
+      )}
+
+      {viajeEditando && (
+        <CrearViaje
+          key={viajeEditando.id}
+          viaje={viajeEditando}
+          personalizado
+          enModal
+          onGuardado={() => {
+            setViajeEditando(null)
+            cargarViajes(tituloSelId).catch((e) => setError(e.message))
+          }}
         />
       )}
     </div>

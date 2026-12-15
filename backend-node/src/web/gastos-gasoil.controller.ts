@@ -91,6 +91,12 @@ export class GastoGasoilController {
     return this.stockGasoil.global(excluido);
   }
 
+  /** Comprado y consumido por mes (viajes + estacionario). */
+  @Get('mensual')
+  resumenMensual() {
+    return this.stockGasoil.resumenMensual();
+  }
+
   @Post()
   @HttpCode(HttpStatus.OK)
   async crear(@Body() req: GastoGasoilRequest) {

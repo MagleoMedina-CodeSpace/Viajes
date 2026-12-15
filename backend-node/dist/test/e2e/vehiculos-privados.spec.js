@@ -137,6 +137,7 @@ describe('Reportes de vehículos privados', () => {
             expect(texto).not.toContain('$ 2.000,00');
             expect(texto).not.toContain('99,00');
             expect(texto).toMatch(/resumen por tipo de vehículo/i);
+            expect(texto).toContain('GANANCIA');
         });
     });
     describe('T3: formatos con/sin montos y sin chofer', () => {
@@ -151,6 +152,7 @@ describe('Reportes de vehículos privados', () => {
             const texto = await textoPdf(r.buffer);
             expect(texto).not.toContain('MONTO ($)');
             expect(texto).toContain('CHOFER');
+            expect(texto).not.toContain('GANANCIA');
         });
         it('sin monto y sin chofer omite ambas columnas', async () => {
             const r = await descargar(app, `/api/export/privados/reporte?${RANGO}&conMonto=false&sinChofer=true`);

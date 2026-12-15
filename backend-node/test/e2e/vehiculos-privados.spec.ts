@@ -164,8 +164,9 @@ describe('Reportes de vehículos privados', () => {
       expect(texto).not.toContain('$ 2.000,00');
       // Compra fuera del intervalo (99 L) no debe sumar.
       expect(texto).not.toContain('99,00');
-      // Resumen por tipo presente.
+      // Resumen por tipo y página de gastos/ganancia presentes.
       expect(texto).toMatch(/resumen por tipo de vehículo/i);
+      expect(texto).toContain('GANANCIA');
     });
   });
 
@@ -183,6 +184,7 @@ describe('Reportes de vehículos privados', () => {
       const texto = await textoPdf(r.buffer);
       expect(texto).not.toContain('MONTO ($)');
       expect(texto).toContain('CHOFER');
+      expect(texto).not.toContain('GANANCIA');
     });
 
     it('sin monto y sin chofer omite ambas columnas', async () => {

@@ -178,5 +178,38 @@ describe('Stock de gasoil global', () => {
             expect(plano).toContain('TOTAL');
         }, 60000);
     });
+    describe('T8: resumen mensual de comprado y consumido', () => {
+        it('agrupa compras, viajes y estacionario por mes con totales', async () => {
+            const veh = await crearVehiculo('STOCK09');
+            await request(server())
+                .post('/api/gastos-gasoil')
+                .send(gastoReq(veh.id, 40, { fecha: '2099-01-10' }))
+                .expect(200);
+            await request(server())
+                .post('/api/viajes')
+                .send(viajeReq(veh.id, 10, { fechaInicio: '2099-01-15', fechaFin: '2099-01-16' }))
+                .expect(200);
+            await request(server())
+                .post('/api/gasoil-estacionario')
+                .send({ vehiculoId: veh.id, fecha: '2099-01-20', litros: 5, motivo: 'Prueba mensual' })
+                .expect(200);
+            await request(server())
+                .post('/api/gastos-gasoil')
+                .send(gastoReq(veh.id, 20, { fecha: '2099-02-10' }))
+                .expect(200);
+            await request(server())
+                .post('/api/viajes')
+                .send(viajeReq(veh.id, 7, { fechaInicio: '2099-02-15', fechaFin: '2099-02-16' }))
+                .expect(200);
+            const r = await request(server()).get('/api/gastos-gasoil/mensual').expect(200);
+            const ene = r.body.filas.find((f) => f.mes === '2099-01');
+            const feb = r.body.filas.find((f) => f.mes === '2099-02');
+            expect(ene).toEqual({ mes: '2099-01', comprado: 40, consumido: 15 });
+            expect(feb).toEqual({ mes: '2099-02', comprado: 20, consumido: 7 });
+            expect(r.body.filas.findIndex((f) => f.mes === '2099-02')).toBeLessThan(r.body.filas.findIndex((f) => f.mes === '2099-01'));
+            expect(r.body.total.comprado).toBe(r.body.filas.reduce((s, f) => s + f.comprado, 0));
+            expect(r.body.total.consumido).toBe(r.body.filas.reduce((s, f) => s + f.consumido, 0));
+        });
+    });
 });
 //# sourceMappingURL=stock-gasoil.spec.js.map

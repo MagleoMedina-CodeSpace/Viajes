@@ -123,6 +123,7 @@ describe('Viajes personalizados', () => {
       expect(texto).not.toContain('VIATICOS');
       // El cuadro final por tipo de vehículo está en todos los PDF.
       expect(texto).toContain('Resumen por tipo de vehículo');
+      expect(texto).toContain('GANANCIA');
     });
 
     it('sin título responde 400 y con título inexistente 404', async () => {
@@ -146,10 +147,39 @@ describe('Viajes personalizados', () => {
       ];
       const filas = resumirTipos(viajes as any);
       expect(filas).toEqual([
-        { tipo: 'Camion', cantidad: 2, monto: 80 },
-        { tipo: 'Gandola', cantidad: 1, monto: 100 },
-        { tipo: 'Sin tipo', cantidad: 1, monto: 5 },
-        { tipo: 'Sin vehículo', cantidad: 1, monto: 10 },
+        { tipo: 'Camion', cantidad: 2, monto: 80, gastos: 0, ganancia: 80 },
+        { tipo: 'Gandola', cantidad: 1, monto: 100, gastos: 0, ganancia: 100 },
+        { tipo: 'Sin tipo', cantidad: 1, monto: 5, gastos: 0, ganancia: 5 },
+        { tipo: 'Sin vehículo', cantidad: 1, monto: 10, gastos: 0, ganancia: 10 },
+      ]);
+    });
+
+    it('suma gastos en $ por tipo y calcula ganancia (sin viáticos)', () => {
+      const { resumirTipos } = require('../../src/service/export.service');
+      const viajes = [
+        {
+          vehiculo: { tipo: 'Camion' },
+          montoViaje: 500,
+          tasa: 100,
+          combustible: 200,
+          peajes: 50,
+          pagoChofer: 150,
+          viaticos: 999,
+          gastos: [{ monto: 100 }],
+        },
+        {
+          vehiculo: { tipo: 'Camion' },
+          montoViaje: 250,
+          tasa: 50,
+          combustible: 25,
+          peajes: 15,
+          pagoChofer: 10,
+          gastos: [],
+        },
+      ];
+      const filas = resumirTipos(viajes as any);
+      expect(filas).toEqual([
+        { tipo: 'Camion', cantidad: 2, monto: 750, gastos: 6, ganancia: 744 },
       ]);
     });
 
@@ -163,15 +193,26 @@ describe('Viajes personalizados', () => {
       // los personalizados (con Camión) quedan fuera del listado.
       expect(texto).toContain('Gandola');
       expect(texto).toContain('Sin vehículo');
+      expect(texto).toContain('GANANCIA');
     });
 
-    it('el reporte por empresa incluye la página del resumen', async () => {
+    it('el reporte por empresa incluye las páginas del resumen y de ganancia', async () => {
       const r = await descargar(app, '/api/export/reporte?empresaId=1&conMonto=true');
       expect(r.status).toBe(200);
       const texto = await textoPdf(r.buffer);
       // El CSS del reporte escribe el título en mayúsculas.
       expect(texto).toMatch(/resumen por tipo de vehículo/i);
       expect(texto).toContain('TOTAL');
+      expect(texto).toContain('GASTOS');
+      expect(texto).toContain('GANANCIA');
+    });
+
+    it('el reporte por empresa sin montos no incluye gastos ni ganancia', async () => {
+      const r = await descargar(app, '/api/export/reporte?empresaId=1&conMonto=false');
+      expect(r.status).toBe(200);
+      const texto = await textoPdf(r.buffer);
+      expect(texto).toMatch(/resumen por tipo de vehículo/i);
+      expect(texto).not.toContain('GANANCIA');
     });
   });
 
@@ -207,6 +248,7 @@ describe('Viajes personalizados', () => {
       const texto = await textoPdf(r.buffer);
       expect(texto).toMatch(/obra maroa/i);
       expect(texto).toContain('MONTO ($)');
+      expect(texto).toContain('GANANCIA');
     });
 
     it('el reporte personalizado sin monto y sin chofer omite ambas columnas', async () => {
@@ -218,6 +260,7 @@ describe('Viajes personalizados', () => {
       const texto = await textoPdf(r.buffer);
       expect(texto).not.toContain('MONTO ($)');
       expect(texto).not.toContain('CHOFER');
+      expect(texto).not.toContain('GANANCIA');
     });
 
     it('con monto, sin chofer y sin vehículo omite CHOFER y VEHICULO', async () => {
@@ -289,6 +332,7 @@ describe('Viajes personalizados', () => {
       expect(texto).toContain('A97CT2A');
       expect(texto).toContain('Sin vehículo');
       expect(texto).toMatch(/resumen por tipo de vehículo/i);
+      expect(texto).toContain('GANANCIA');
     });
 
     it('exige al menos 2 títulos y valida que existan', async () => {

@@ -34,6 +34,20 @@ export interface ResumenGasoil {
   total: Omit<FilaGasoilVehiculo, 'vehiculoId' | 'placa'>;
 }
 
+export interface FilaGasoilMes {
+  /** Mes en formato YYYY-MM. */
+  mes: string;
+  /** Litros comprados en gastos_gasoil. */
+  comprado: number;
+  /** Litros consumidos en viajes y vehículos estacionarios. */
+  consumido: number;
+}
+
+export interface ResumenGasoilMensual {
+  filas: FilaGasoilMes[];
+  total: { comprado: number; consumido: number };
+}
+
 /**
  * Stock de gasoil GLOBAL (una sola bolsa para todos los vehículos),
  * calculado al vuelo: lo comprado (gastos_gasoil) menos lo consumido en
@@ -70,6 +84,46 @@ export class StockGasoilService {
         .select('COALESCE(SUM(e.litros), 0)', 'suma'),
     );
     return this.armar(comprado, usado, estacionario);
+  }
+
+  /** Comprado y consumido (viajes + estacionario) por mes, del más reciente al más antiguo. */
+  async resumenMensual(): Promise<ResumenGasoilMensual> {
+    const [compras, viajes, estacionarios] = await Promise.all([
+      this.gastos.find({ select: { fecha: true, litros: true } }),
+      this.viajes.find({ select: { fechaInicio: true, litros: true } }),
+      this.estacionarios.find({ select: { fecha: true, litros: true } }),
+    ]);
+    const mapa = new Map<string, FilaGasoilMes>();
+    const acumular = (
+      fecha: Date,
+      litros: number | undefined,
+      campo: 'comprado' | 'consumido',
+    ) => {
+      if (!fecha) return;
+      const d = new Date(fecha);
+      const mes = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+      const fila = mapa.get(mes) ?? { mes, comprado: 0, consumido: 0 };
+      fila[campo] += Number(litros) || 0;
+      mapa.set(mes, fila);
+    };
+    for (const c of compras) acumular(c.fecha, c.litros, 'comprado');
+    for (const v of viajes) acumular(v.fechaInicio, v.litros, 'consumido');
+    for (const e of estacionarios) acumular(e.fecha, e.litros, 'consumido');
+
+    const filas = [...mapa.values()]
+      .map((f) => ({
+        mes: f.mes,
+        comprado: round2(f.comprado),
+        consumido: round2(f.consumido),
+      }))
+      .sort((a, b) => b.mes.localeCompare(a.mes));
+    return {
+      filas,
+      total: {
+        comprado: round2(filas.reduce((s, f) => s + f.comprado, 0)),
+        consumido: round2(filas.reduce((s, f) => s + f.consumido, 0)),
+      },
+    };
   }
 
   /** Desglose por vehículo (comprado y usado) más los totales globales. */

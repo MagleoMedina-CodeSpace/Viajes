@@ -5,6 +5,7 @@ import { agruparGastos, gasoilPayload, gasoilVacio, vehiculoExistente } from '..
 import GastoGasoilForm from '../components/GastoGasoilForm.jsx'
 import GasoilEstacionario from '../components/GasoilEstacionario.jsx'
 import StockGasoilPanel from '../components/StockGasoilPanel.jsx'
+import GasoilMensualPanel from '../components/GasoilMensualPanel.jsx'
 import Modal from '../components/Modal.jsx'
 import Confirmar from '../components/Confirmar.jsx'
 import VistaPreviaPdf from '../components/VistaPreviaPdf.jsx'
@@ -604,6 +605,7 @@ export default function GastosGasoil() {
       </nav>
 
       <StockGasoilPanel tick={stockTick} />
+      <GasoilMensualPanel tick={stockTick} />
 
       {pestana === 'registrar' && <GasRegistrar onStockCambio={refrescarStock} />}
       {pestana === 'modificar' && <GasModificar onStockCambio={refrescarStock} />}

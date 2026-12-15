@@ -207,6 +207,7 @@ function htmlReporte(params) {
             text-transform: uppercase;
           }
           .tabla-tipos { width: 55%; margin-top: 0; }
+          .tabla-tipos.tabla-gastos { width: 75%; }
           .tabla-tipos th, .tabla-tipos td { font-size: 10pt; padding: 5px 6px; }
           .tabla-tipos td.vacio {
             text-align: center;
@@ -347,6 +348,11 @@ let ReporteEmpresaService = class ReporteEmpresaService {
                 filas[i] = celdas.filter((_, j) => !fuera.has(j));
             });
         }
+        const porTipo = (0, export_service_1.resumirTipos)(viajes);
+        const resumenTiposHtml = [
+            (0, export_service_1.htmlResumenTipos)(porTipo, color ?? '#8c3b87', conMonto, cabeceraHtml),
+            conMonto ? (0, export_service_1.htmlResumenTipos)(porTipo, color ?? '#8c3b87', true, cabeceraHtml, true) : '',
+        ].join('');
         const html = htmlReporte({
             nombreEmpresa,
             direccionEmpresa,
@@ -359,7 +365,7 @@ let ReporteEmpresaService = class ReporteEmpresaService {
             logoUri,
             cabeceraHtml,
             gasoilHtml,
-            resumenTiposHtml: (0, export_service_1.htmlResumenTipos)((0, export_service_1.resumirTipos)(viajes), color ?? '#8c3b87', conMonto, cabeceraHtml),
+            resumenTiposHtml,
         });
         return this.renderPdf(html);
     }

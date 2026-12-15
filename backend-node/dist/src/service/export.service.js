@@ -116,6 +116,7 @@ const esc = (valor) => {
 const nombreChofer = (v) => `${v.chofer?.nombre ?? ''} ${v.chofer?.apellido ?? ''}`.trim();
 const nombreEmpresa = (v) => (v.empresa ? v.empresa.nombre : 'Sin empresa');
 const sumaGastos = (v) => (v.gastos ?? []).reduce((acc, g) => acc + nulo(g.monto), 0);
+const gastosUsd = (v) => enUsd(nulo(v.combustible) + nulo(v.peajes) + nulo(v.pagoChofer) + sumaGastos(v), v.tasa);
 const marca = () => {
     const d = new Date();
     const pad = (n) => String(n).padStart(2, '0');
@@ -133,13 +134,20 @@ function resumirTipos(viajes) {
         const tipo = v.vehiculo
             ? (v.vehiculo.tipo?.trim() || 'Sin tipo')
             : 'Sin vehículo';
-        const fila = grupos.get(tipo) ?? { tipo, cantidad: 0, monto: 0 };
+        const fila = grupos.get(tipo) ?? { tipo, cantidad: 0, monto: 0, gastos: 0 };
         fila.cantidad += 1;
         fila.monto += nulo(v.montoViaje);
+        fila.gastos = (fila.gastos ?? 0) + gastosUsd(v);
         grupos.set(tipo, fila);
     }
     const especiales = new Set(['Sin tipo', 'Sin vehículo']);
-    return [...grupos.values()].sort((a, b) => {
+    return [...grupos.values()]
+        .map((f) => {
+        const monto = (0, dates_1.round2)(f.monto);
+        const gastos = (0, dates_1.round2)(f.gastos ?? 0);
+        return { ...f, monto, gastos, ganancia: (0, dates_1.round2)(monto - gastos) };
+    })
+        .sort((a, b) => {
         const ea = especiales.has(a.tipo) ? 1 : 0;
         const eb = especiales.has(b.tipo) ? 1 : 0;
         if (ea !== eb)
@@ -147,34 +155,42 @@ function resumirTipos(viajes) {
         return a.tipo.localeCompare(b.tipo, 'es');
     });
 }
-function htmlResumenTipos(filas, color = '#26324a', conMonto = true, cabeceraHtml = '') {
+function htmlResumenTipos(filas, color = '#26324a', conMonto = true, cabeceraHtml = '', conGastos = false) {
     const totalCantidad = filas.reduce((s, f) => s + f.cantidad, 0);
-    const totalMonto = filas.reduce((s, f) => s + f.monto, 0);
+    const totalMonto = (0, dates_1.round2)(filas.reduce((s, f) => s + f.monto, 0));
+    const totalGastos = (0, dates_1.round2)(filas.reduce((s, f) => s + (f.gastos ?? 0), 0));
+    const totalGanancia = (0, dates_1.round2)(filas.reduce((s, f) => s + (f.ganancia ?? (0, dates_1.round2)(f.monto - (f.gastos ?? 0))), 0));
     const celdaMonto = (valor) => (conMonto ? `<td class="num">${valor}</td>` : '');
+    const celdaGastos = (f) => conGastos
+        ? `<td class="num">${dolar(f.gastos ?? 0)}</td>` +
+            `<td class="num">${dolar(f.ganancia ?? (0, dates_1.round2)(f.monto - (f.gastos ?? 0)))}</td>`
+        : '';
     const cuerpo = filas
         .map((f, i) => `
         <tr${i % 2 === 0 ? '' : ' class="par"'}>
           <td>${esc(f.tipo)}</td>
-          <td class="num">${f.cantidad}</td>${celdaMonto(dolar(f.monto))}
+          <td class="num">${f.cantidad}</td>${celdaMonto(dolar(f.monto))}${celdaGastos(f)}
         </tr>`)
         .join('');
-    const columnas = conMonto ? 3 : 2;
+    const columnas = 2 + (conMonto ? 1 : 0) + (conGastos ? 2 : 0);
     return `
       <div class="pagina-tipos">
       ${cabeceraHtml}
-      <div class="tipos-titulo">Resumen por tipo de vehículo</div>
-      <table class="tabla-tipos">
+      <div class="tipos-titulo">${conGastos ? 'Resumen por tipo de vehículo — gastos y ganancia' : 'Resumen por tipo de vehículo'}</div>
+      <table class="tabla-tipos${conGastos ? ' tabla-gastos' : ''}">
         <thead>
           <tr>
             <th>TIPO DE VEHÍCULO</th>
-            <th class="num">VIAJES</th>${conMonto ? '<th class="num">MONTO VIAJE $</th>' : ''}
+            <th class="num">VIAJES</th>${conMonto ? '<th class="num">MONTO VIAJE $</th>' : ''}${conGastos ? '<th class="num">GASTOS</th><th class="num">GANANCIA</th>' : ''}
           </tr>
         </thead>
         <tbody>${cuerpo || `<tr><td colspan="${columnas}" class="vacio">Sin viajes.</td></tr>`}</tbody>
         <tfoot>
           <tr class="totales">
             <td>TOTAL</td>
-            <td class="num">${totalCantidad}</td>${celdaMonto(dolar(totalMonto))}
+            <td class="num">${totalCantidad}</td>${celdaMonto(dolar(totalMonto))}${conGastos
+        ? `<td class="num">${dolar(totalGastos)}</td><td class="num">${dolar(totalGanancia)}</td>`
+        : ''}
           </tr>
         </tfoot>
       </table>
@@ -349,6 +365,7 @@ function htmlResumenGasoil(resumen, cabeceraHtml = '', etiqueta = 'todos los veh
 function htmlViajes(viajes, opts = {}) {
     const { empresaNombre = null, vehiculoNombre = null, tituloPersonalizado = null, sinViaticos = false, cabeceraReporte = false, empresaDireccion = null, desde, hasta, color = '#26324a', } = opts;
     const sumas = sumarViajes(viajes);
+    const porTipo = resumirTipos(viajes);
     const columnas = sinViaticos ? COLUMNAS.filter((c) => c !== 'VIATICOS') : COLUMNAS;
     const titulo = tituloPersonalizado != null
         ? esc(tituloPersonalizado)
@@ -499,6 +516,7 @@ function htmlViajes(viajes, opts = {}) {
           .pagina-tipos { page-break-before: always; break-before: page; }
           .tipos-titulo { margin: 0 0 8px; font-size: 16px; font-weight: bold; color: ${color}; }
           .tabla-tipos { width: 55%; margin-bottom: 6px; }
+          .tabla-tipos.tabla-gastos { width: 80%; }
           .tabla-tipos th, .tabla-tipos td { font-size: 12px; padding: 6px 8px; }
           .tabla-tipos th { font-size: 11px; }
           .tabla-tipos td.vacio { text-align: center; color: #6b7280; font-style: italic; padding: 14px; }
@@ -521,7 +539,8 @@ function htmlViajes(viajes, opts = {}) {
           <tbody>${cuerpoHtml}</tbody>
         </table>
         ${opts.resumen ? htmlResumenGasoil(opts.resumen, cabeceraHtml, tituloPersonalizado ?? 'todos los vehículos') : ''}
-        ${htmlResumenTipos(resumirTipos(viajes), color, true, cabeceraHtml)}
+        ${htmlResumenTipos(porTipo, color, true, cabeceraHtml)}
+        ${htmlResumenTipos(porTipo, color, true, cabeceraHtml, true)}
         <div class="pie">${pieTexto}</div>
       </body>
       </html>

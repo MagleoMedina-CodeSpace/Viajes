@@ -98,6 +98,9 @@ let GastoGasoilController = class GastoGasoilController {
         const excluido = excluirViajeId ? Number(excluirViajeId) : null;
         return this.stockGasoil.global(excluido);
     }
+    resumenMensual() {
+        return this.stockGasoil.resumenMensual();
+    }
     async crear(req) {
         this.validarFecha(req.fecha);
         const vehiculo = await this.buscarVehiculo(req.vehiculoId);
@@ -199,6 +202,12 @@ __decorate([
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", void 0)
 ], GastoGasoilController.prototype, "stock", null);
+__decorate([
+    (0, common_1.Get)('mensual'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", void 0)
+], GastoGasoilController.prototype, "resumenMensual", null);
 __decorate([
     (0, common_1.Post)(),
     (0, common_1.HttpCode)(common_1.HttpStatus.OK),
