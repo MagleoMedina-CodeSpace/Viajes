@@ -249,6 +249,15 @@ label.check input[type='radio'] {
   background: var(--accent-soft);
 }
 
+/* Fila seleccionada: conserva el foco visual durante edición/eliminación. */
+.tabla tbody tr.seleccionada td {
+  background: var(--accent-soft);
+}
+.tabla tbody tr:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
 .tabla .centro {
   text-align: center;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { FiPlus, FiSave, FiEdit2, FiTrash2, FiX, FiRefreshCw } from 'react-icons/fi'
 import { api, fecha, money } from '../api/client.js'
 import Confirmar from '../components/Confirmar.jsx'
@@ -19,11 +19,13 @@ export default function CrearViajePersonalizado() {
   const [tituloSelId, setTituloSelId] = useState('')
   const [viajes, setViajes] = useState([])
   const [viajeEditando, setViajeEditando] = useState(null)
+  const [viajeSeleccionadoId, setViajeSeleccionadoId] = useState(null)
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
   const [confirmarTitulo, setConfirmarTitulo] = useState(false)
   const [tituloPorEliminar, setTituloPorEliminar] = useState(null)
   const [viajePorEliminar, setViajePorEliminar] = useState(null)
+  const tablaViajesRef = useRef(null)
 
   function cargarTitulos() {
     return api.get('/titulos-viaje').then((lista) => {
@@ -39,7 +41,35 @@ export default function CrearViajePersonalizado() {
     // Sin título no hay nada que pedir: el estado queda como está (vacío al
     // montar). setState solo ocurre dentro de .then, nunca sincrónico.
     if (!tituloId) return Promise.resolve()
-    return api.get(`/viajes?tituloViajeId=${tituloId}`).then(setViajes)
+    return api.get(`/viajes?tituloViajeId=${tituloId}`).then((lista) => {
+      setViajes(lista)
+      setViajeSeleccionadoId((actual) =>
+        actual != null && lista.some((v) => v.id === actual) ? actual : null,
+      )
+    })
+  }
+
+  /** Devuelve el foco a la fila del viaje seleccionado sin perder la lectura. */
+  function enfocarViaje(id) {
+    setTimeout(() => {
+      const fila = tablaViajesRef.current?.querySelector(`tr[data-viaje-id="${id}"]`)
+      if (!fila) return
+      fila.focus({ preventScroll: true })
+      fila.scrollIntoView({ block: 'nearest' })
+    }, 0)
+  }
+
+  /** Gastos del viaje en Bs y su equivalente en $ usando la tasa del viaje. */
+  function gastoViaje(v) {
+    const gastosBs = (v.gastos ?? []).reduce((s, g) => s + (Number(g.monto) || 0), 0)
+    const bs =
+      (Number(v.combustible) || 0) +
+      (Number(v.viaticos) || 0) +
+      (Number(v.peajes) || 0) +
+      (Number(v.pagoChofer) || 0) +
+      gastosBs
+    const tasa = Number(v.tasa) || 0
+    return { bs, usd: tasa > 0 ? bs / tasa : 0 }
   }
 
   useEffect(() => {
@@ -110,13 +140,39 @@ export default function CrearViajePersonalizado() {
     if (!viaje) return
     setError('')
     setAviso('')
+    const indice = viajes.findIndex((v) => v.id === viaje.id)
+    const vecino = viajes[indice + 1] ?? viajes[indice - 1] ?? null
     try {
       await api.del(`/viajes/${viaje.id}`)
       setAviso('Viaje eliminado.')
       if (viajeEditando?.id === viaje.id) setViajeEditando(null)
+      const siguienteId =
+        viajeSeleccionadoId === viaje.id ? (vecino?.id ?? null) : viajeSeleccionadoId
+      setViajeSeleccionadoId(siguienteId)
+      await cargarViajes(tituloSelId)
+      if (siguienteId != null) enfocarViaje(siguienteId)
+    } catch (err) {
+      setError(err.message)
+      if (viajeSeleccionadoId != null) enfocarViaje(viajeSeleccionadoId)
+    }
+  }
+
+  function cancelarEliminarViaje() {
+    setViajePorEliminar(null)
+    if (viajeSeleccionadoId != null) enfocarViaje(viajeSeleccionadoId)
+  }
+
+  async function cerrarEdicionViaje() {
+    const id = viajeEditando?.id ?? viajeSeleccionadoId
+    setViajeEditando(null)
+    try {
       await cargarViajes(tituloSelId)
     } catch (err) {
       setError(err.message)
+    }
+    if (id != null) {
+      setViajeSeleccionadoId(id)
+      enfocarViaje(id)
     }
   }
 
@@ -228,7 +284,13 @@ export default function CrearViajePersonalizado() {
         <div className="acciones">
           <label>
             Título
-            <select value={tituloSelId} onChange={(e) => setTituloSelId(e.target.value)}>
+            <select
+              value={tituloSelId}
+              onChange={(e) => {
+                setTituloSelId(e.target.value)
+                setViajeSeleccionadoId(null)
+              }}
+            >
               {titulos.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.nombre}
@@ -248,53 +310,73 @@ export default function CrearViajePersonalizado() {
           <p className="vacio">Sin viajes con este título.</p>
         ) : (
           <div className="tabla-envoltura">
-            <table className="tabla compacta">
+            <table ref={tablaViajesRef} className="tabla compacta">
               <thead>
                 <tr>
                   <th>Inicio</th>
-                  <th>Fin</th>
                   <th>Chofer</th>
                   <th>Empresa</th>
                   <th>Vehículo</th>
+                  <th className="derecha">Gasto</th>
                   <th className="derecha">Monto $</th>
                   <th className="centro">Acciones</th>
                 </tr>
               </thead>
               <tbody>
-                {viajes.map((v) => (
-                  <tr key={v.id}>
-                    <td>{fecha(v.fechaInicio)}</td>
-                    <td>{fecha(v.fechaFin)}</td>
-                    <td>
-                      {v.chofer?.nombre ?? ''} {v.chofer?.apellido ?? ''}
-                    </td>
-                    <td>{v.empresa?.nombre ?? ''}</td>
-                    <td>
-                      {v.vehiculo
-                        ? `${[v.vehiculo.marca, v.vehiculo.modelo].filter(Boolean).join(' ')} (${
-                            v.vehiculo.placa ?? ''
-                          })`
-                        : '—'}
-                    </td>
-                    <td className="derecha">{money(v.montoViaje)}</td>
-                    <td className="centro">
-                      <button
-                        type="button"
-                        className="btn pequeno"
-                        onClick={() => setViajeEditando(v)}
-                      >
-                        <FiEdit2 aria-hidden="true" /> Editar
-                      </button>
-                      <button
-                        type="button"
-                        className="btn pequeno peligro"
-                        onClick={() => setViajePorEliminar(v)}
-                      >
-                        <FiTrash2 aria-hidden="true" /> Eliminar
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {viajes.map((v) => {
+                  const seleccionado = viajeSeleccionadoId === v.id
+                  const gasto = gastoViaje(v)
+                  return (
+                    <tr
+                      key={v.id}
+                      data-viaje-id={v.id}
+                      tabIndex={0}
+                      aria-selected={seleccionado}
+                      className={seleccionado ? 'seleccionada' : undefined}
+                      onClick={() => setViajeSeleccionadoId(v.id)}
+                      onFocus={() => setViajeSeleccionadoId(v.id)}
+                    >
+                      <td>{fecha(v.fechaInicio)}</td>
+                      <td>
+                        {v.chofer?.nombre ?? ''} {v.chofer?.apellido ?? ''}
+                      </td>
+                      <td>{v.empresa?.nombre ?? ''}</td>
+                      <td>
+                        {v.vehiculo
+                          ? `${[v.vehiculo.marca, v.vehiculo.modelo].filter(Boolean).join(' ')} (${
+                              v.vehiculo.placa ?? ''
+                            })`
+                          : '—'}
+                      </td>
+                      <td className="derecha">
+                        Bs {money(gasto.bs)} / $ {money(gasto.usd)}
+                      </td>
+                      <td className="derecha">{money(v.montoViaje)}</td>
+                      <td className="centro">
+                        <button
+                          type="button"
+                          className="btn pequeno"
+                          onClick={() => {
+                            setViajeSeleccionadoId(v.id)
+                            setViajeEditando(v)
+                          }}
+                        >
+                          <FiEdit2 aria-hidden="true" /> Editar
+                        </button>
+                        <button
+                          type="button"
+                          className="btn pequeno peligro"
+                          onClick={() => {
+                            setViajeSeleccionadoId(v.id)
+                            setViajePorEliminar(v)
+                          }}
+                        >
+                          <FiTrash2 aria-hidden="true" /> Eliminar
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
@@ -336,7 +418,7 @@ export default function CrearViajePersonalizado() {
           etiqueta="Eliminar"
           peligro
           onConfirmar={eliminarViaje}
-          onCancelar={() => setViajePorEliminar(null)}
+          onCancelar={cancelarEliminarViaje}
         />
       )}
 
@@ -346,10 +428,7 @@ export default function CrearViajePersonalizado() {
           viaje={viajeEditando}
           personalizado
           enModal
-          onGuardado={() => {
-            setViajeEditando(null)
-            cargarViajes(tituloSelId).catch((e) => setError(e.message))
-          }}
+          onGuardado={cerrarEdicionViaje}
         />
       )}
     </div>
