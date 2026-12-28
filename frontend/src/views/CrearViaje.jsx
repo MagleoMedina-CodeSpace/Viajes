@@ -24,6 +24,7 @@ const VACIO = {
   refViaticos: '',
   peajes: '',
   refPeajes: '',
+  caleta: '',
   pagoChofer: '',
   refPagoChofer: '',
   litros: '',
@@ -64,6 +65,7 @@ function desdeViaje(viaje) {
     refViaticos: aTexto(viaje.refViaticos),
     peajes: aTexto(viaje.peajes),
     refPeajes: aTexto(viaje.refPeajes),
+    caleta: aTexto(viaje.caleta),
     pagoChofer: aTexto(viaje.pagoChofer),
     refPagoChofer: aTexto(viaje.refPagoChofer),
     litros: aTexto(viaje.litros),
@@ -174,6 +176,7 @@ export default function CrearViaje({ viaje, onGuardado, personalizado = false, e
     numero(form.combustible) +
     (personalizado ? 0 : numero(form.viaticos)) +
     numero(form.peajes) +
+    numero(form.caleta) +
     numero(form.pagoChofer)
   const gastosVarios = (form.gastos || []).reduce((suma, g) => suma + numero(g.monto), 0)
   const tasa = numero(form.tasa)
@@ -279,6 +282,7 @@ export default function CrearViaje({ viaje, onGuardado, personalizado = false, e
       refViaticos: personalizado ? '0' : form.refViaticos.trim(),
       peajes: numero(form.peajes),
       refPeajes: form.refPeajes.trim(),
+      caleta: numero(form.caleta),
       pagoChofer: numero(form.pagoChofer),
       refPagoChofer: form.refPagoChofer.trim(),
       litros: numero(form.litros),
@@ -586,6 +590,16 @@ export default function CrearViaje({ viaje, onGuardado, personalizado = false, e
                 />
               </label>
               <label>
+                Caleta (Bs)
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={form.caleta}
+                  onChange={(e) => set('caleta', e.target.value)}
+                />
+              </label>
+              <label>
                 Pago a choferes (Bs)
                 <input
                   type="number"
@@ -685,8 +699,8 @@ export default function CrearViaje({ viaje, onGuardado, personalizado = false, e
             <div className="fila-total">
               <span>
                 {personalizado
-                  ? 'Combustible + Peajes + Pago a choferes (se resta)'
-                  : 'Combustible + Viáticos + Peajes + Pago a choferes (se resta)'}
+                  ? 'Combustible + Peajes + Caleta + Pago a choferes (se resta)'
+                  : 'Combustible + Viáticos + Peajes + Caleta + Pago a choferes (se resta)'}
               </span>
               <strong>− {money(gastosBs)} Bs</strong>
             </div>

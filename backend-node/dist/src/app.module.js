@@ -92,6 +92,8 @@ const titulos_impuesto_controller_1 = require("./web/titulos-impuesto.controller
 const titulos_viaje_controller_1 = require("./web/titulos-viaje.controller");
 const titulos_servicio_controller_1 = require("./web/titulos-servicio.controller");
 const servicios_especiales_controller_1 = require("./web/servicios-especiales.controller");
+const nomina_controller_1 = require("./web/nomina.controller");
+const nomina_service_1 = require("./service/nomina.service");
 const inventarios_controller_1 = require("./web/inventarios.controller");
 const etiquetas_controller_1 = require("./web/etiquetas.controller");
 const vehiculos_controller_1 = require("./web/vehiculos.controller");
@@ -173,6 +175,7 @@ exports.AppModule = AppModule = __decorate([
             titulos_viaje_controller_1.TituloViajeController,
             titulos_servicio_controller_1.TituloServicioController,
             servicios_especiales_controller_1.ServicioEspecialController,
+            nomina_controller_1.NominaController,
             inventarios_controller_1.InventariosController,
             etiquetas_controller_1.EtiquetasController,
             vehiculos_controller_1.VehiculoController,
@@ -217,6 +220,7 @@ exports.AppModule = AppModule = __decorate([
             reporte_empresa_service_1.ReporteEmpresaService,
             relacion_reportes_service_1.RelacionReportesService,
             servicios_especiales_service_1.ServiciosEspecialesService,
+            nomina_service_1.NominaService,
             servicios_service_1.ServiciosService,
             inspeccion_pdf_service_1.InspeccionPdfService,
             turso_sync_service_1.TursoSyncService,

@@ -137,6 +137,17 @@ export default function ServicioEspecialForm({
           />
         </label>
         <label>
+          Caleta Bs
+          <input
+            type="number"
+            step="0.01"
+            min="0"
+            value={form.caleta}
+            onChange={(e) => cambiar('caleta', e.target.value)}
+            placeholder="0.00"
+          />
+        </label>
+        <label>
           Pago viajes $
           <input
             type="number"

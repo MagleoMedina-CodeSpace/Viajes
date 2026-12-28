@@ -71,6 +71,9 @@ export class Viaje {
   @Column({ type: 'float', nullable: true })
   peajes?: number;
 
+  @Column({ type: 'float', default: 0 })
+  caleta: number;
+
   @Column({ name: 'pago_chofer', type: 'float', nullable: true })
   pagoChofer?: number;
 

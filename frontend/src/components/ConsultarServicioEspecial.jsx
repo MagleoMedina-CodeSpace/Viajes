@@ -22,6 +22,7 @@ function sumarFilas(filas) {
     litros: 0,
     gastoCombustibleBs: 0,
     peajesBs: 0,
+    caleta: 0,
     pagoViajesUsd: 0,
     totalBsGastos: 0,
     totalUsdGastos: 0,
@@ -201,6 +202,7 @@ export default function ConsultarServicioEspecial({ modo = 'consultar' }) {
                     <th className="derecha">Litros</th>
                     <th className="derecha">Gasto combustible Bs</th>
                     <th className="derecha">Peajes Bs</th>
+                    <th className="derecha">Caleta Bs</th>
                     <th className="derecha">Total Bs gastos</th>
                     <th className="derecha">Total $ gastos</th>
                     <th className="derecha">Pago viajes $</th>
@@ -220,6 +222,7 @@ export default function ConsultarServicioEspecial({ modo = 'consultar' }) {
                       <td className="derecha">{money(s.litros)}</td>
                       <td className="derecha">{money(s.gastoCombustibleBs)}</td>
                       <td className="derecha">{money(s.peajesBs)}</td>
+                      <td className="derecha">{money(s.caleta)}</td>
                       <td className="derecha">{money(s.totalBsGastos)}</td>
                       <td className="derecha">{money(s.totalUsdGastos)}</td>
                       <td className="derecha">{money(s.pagoViajesUsd)}</td>
@@ -252,6 +255,7 @@ export default function ConsultarServicioEspecial({ modo = 'consultar' }) {
                     <td className="derecha">{money(suma.litros)}</td>
                     <td className="derecha">{money(suma.gastoCombustibleBs)}</td>
                     <td className="derecha">{money(suma.peajesBs)}</td>
+                    <td className="derecha">{money(suma.caleta)}</td>
                     <td className="derecha">{money(suma.totalBsGastos)}</td>
                     <td className="derecha">{money(suma.totalUsdGastos)}</td>
                     <td className="derecha">{money(suma.pagoViajesUsd)}</td>

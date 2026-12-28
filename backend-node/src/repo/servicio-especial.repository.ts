@@ -29,6 +29,31 @@ export class ServicioEspecialRepository {
     });
   }
 
+  /** Servicios especiales para la nómina: filtros opcionales por fecha y chofer. */
+  buscarNomina(
+    desde?: string,
+    hasta?: string,
+    choferId?: number | null,
+  ): Promise<ServicioEspecial[]> {
+    const qb = this.repo
+      .createQueryBuilder('s')
+      .leftJoinAndSelect('s.chofer', 'chofer')
+      .leftJoinAndSelect('s.vehiculo', 'vehiculo')
+      .leftJoinAndSelect('s.tituloServicio', 'tituloServicio')
+      .orderBy('s.fecha', 'ASC')
+      .addOrderBy('s.id', 'ASC');
+    if (choferId != null && Number.isFinite(choferId) && choferId > 0) {
+      qb.andWhere('s.chofer_id = :choferId', { choferId });
+    }
+    if (desde) {
+      qb.andWhere('s.fecha >= :desde', { desde: dateOnlyToMillis(desde) });
+    }
+    if (hasta) {
+      qb.andWhere('s.fecha <= :hasta', { hasta: dateOnlyToMillis(hasta) });
+    }
+    return qb.getMany();
+  }
+
   findById(id: number): Promise<ServicioEspecial | null> {
     return this.repo.findOne({
       where: { id },

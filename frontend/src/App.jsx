@@ -8,6 +8,7 @@ import Empresas from './views/Empresas.jsx'
 import CrearViaje from './views/CrearViaje.jsx'
 import CrearViajePersonalizado from './views/CrearViajePersonalizado.jsx'
 import Viajes from './views/Viajes.jsx'
+import Nomina from './views/Nomina.jsx'
 import Exportar from './views/Exportar.jsx'
 import Tasa from './views/Tasa.jsx'
 import Recorridos from './views/Recorridos.jsx'
@@ -58,6 +59,7 @@ function App() {
           {vista === 'crear' && <CrearViaje />}
           {vista === 'crear-personalizado' && <CrearViajePersonalizado />}
           {vista === 'viajes' && <Viajes />}
+          {vista === 'nomina' && <Nomina />}
           {vista === 'exportar' && <Exportar />}
           {vista === 'recorridos' && <Recorridos />}
           {vista === 'gastos-varios' && <GastosVarios />}

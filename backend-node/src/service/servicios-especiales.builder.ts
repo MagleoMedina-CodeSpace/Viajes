@@ -12,6 +12,7 @@ export interface ServicioEspecialFila {
   litros?: number;
   gastoCombustibleBs?: number;
   peajesBs?: number;
+  caleta?: number;
   pagoViajesUsd?: number;
   totalBsGastos?: number;
   totalUsdGastos?: number;
@@ -37,11 +38,15 @@ export function calcularTotales(datos: {
   pagoChoferBs?: number;
   gastoCombustibleBs?: number;
   peajesBs?: number;
+  caleta?: number;
   pagoViajesUsd?: number;
   tasa?: number;
 }): TotalesServicio {
   const totalBsGastos = round2(
-    num(datos.pagoChoferBs) + num(datos.gastoCombustibleBs) + num(datos.peajesBs),
+    num(datos.pagoChoferBs) +
+      num(datos.gastoCombustibleBs) +
+      num(datos.peajesBs) +
+      num(datos.caleta),
   );
   const tasa = num(datos.tasa);
   const totalUsdGastos = round2(

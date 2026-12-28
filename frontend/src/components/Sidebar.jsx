@@ -32,6 +32,7 @@ const SUBMENU = [
   { id: 'crear', label: 'Crear viajes', Icono: FiPlusCircle },
   { id: 'crear-personalizado', label: 'Crear viajes personalizados', Icono: FiStar },
   { id: 'viajes', label: 'Viajes', Icono: FiList },
+  { id: 'nomina', label: 'Nómina', Icono: FiDollarSign },
   { id: 'exportar', label: 'Reporte detallado', Icono: FiDownload },
   { id: 'recorridos', label: 'Recorridos', Icono: FiNavigation },
 ]

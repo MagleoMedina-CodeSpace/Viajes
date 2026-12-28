@@ -7,7 +7,10 @@ const dates_1 = require("../common/dates");
 const gastos_seccion_builder_1 = require("./gastos-seccion.builder");
 const num = (v) => Number(v || 0);
 function calcularTotales(datos) {
-    const totalBsGastos = (0, dates_1.round2)(num(datos.pagoChoferBs) + num(datos.gastoCombustibleBs) + num(datos.peajesBs));
+    const totalBsGastos = (0, dates_1.round2)(num(datos.pagoChoferBs) +
+        num(datos.gastoCombustibleBs) +
+        num(datos.peajesBs) +
+        num(datos.caleta));
     const tasa = num(datos.tasa);
     const totalUsdGastos = (0, dates_1.round2)(num(datos.pagoContratadoUsd) + (tasa > 0 ? totalBsGastos / tasa : 0));
     return {

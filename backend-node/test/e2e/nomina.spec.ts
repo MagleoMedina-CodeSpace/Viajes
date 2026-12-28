@@ -1,0 +1,388 @@
+import { INestApplication } from '@nestjs/common';
+import { crearNest, tmpDb, limpiarTmp } from '../harness';
+
+const request = require('supertest');
+const pdfParse = require('pdf-parse');
+const ExcelJS = require('exceljs');
+
+async function descargar(app: INestApplication, ruta: string) {
+  const server = app.getHttpServer();
+  const res = await request(server)
+    .get(ruta)
+    .buffer(true)
+    .parse((r: any, cb: any) => {
+      const trozos: Buffer[] = [];
+      r.on('data', (d: Buffer) => trozos.push(d));
+      r.on('end', () => cb(null, Buffer.concat(trozos)));
+    });
+  return {
+    status: res.status,
+    headers: res.headers as Record<string, string>,
+    buffer: res.body as Buffer,
+  };
+}
+
+describe('Nómina por chofer', () => {
+  let app: INestApplication;
+  let db: string;
+  const server = () => app.getHttpServer();
+  let chofer1 = 0;
+  let chofer2 = 0;
+
+  beforeAll(async () => {
+    db = tmpDb('nomina');
+    app = await crearNest(db);
+
+    chofer1 = (
+      await request(server())
+        .post('/api/choferes')
+        .send({ nombre: 'Nómina', apellido: 'Uno', cedula: 'NOM-001' })
+        .expect(200)
+    ).body.id;
+    chofer2 = (
+      await request(server())
+        .post('/api/choferes')
+        .send({ nombre: 'Nómina', apellido: 'Dos', cedula: 'NOM-002' })
+        .expect(200)
+    ).body.id;
+
+    const tituloViaje = (
+      await request(server())
+        .post('/api/titulos-viaje')
+        .send({ nombre: 'Nómina personalizada' })
+        .expect(200)
+    ).body.id;
+    const tituloServicio = (
+      await request(server())
+        .post('/api/titulos-servicio')
+        .send({ nombre: 'Servicio nómina' })
+        .expect(200)
+    ).body.id;
+
+    // Gasoil suficiente para que los viajes pasen la validación de stock.
+    await request(server())
+      .post('/api/gastos-gasoil')
+      .send({
+        vehiculoId: 1,
+        fecha: '2099-04-01',
+        estacion: 'PRUEBA NOMINA',
+        litros: 100,
+        precioLitro: 1,
+        tasa: 100,
+      })
+      .expect(200);
+
+    // Viaje normal: caleta 500 Bs y gastos varios 250 Bs.
+    await request(server())
+      .post('/api/viajes')
+      .send({
+        fechaInicio: '2099-05-02',
+        fechaFin: '2099-05-03',
+        choferId: chofer1,
+        empresaId: 1,
+        vehiculoId: 1,
+        carga: 'CARGA NOMINA NORMAL',
+        recorrido: 'RUTA NORMAL',
+        montoViaje: 500,
+        combustible: 3000,
+        viaticos: 1000,
+        peajes: 2000,
+        caleta: 500,
+        pagoChofer: 4000,
+        litros: 10,
+        tasa: 100,
+        gastos: [{ monto: 250, descripcion: 'GASTO VARIOS' }],
+      })
+      .expect(200);
+
+    // Viaje personalizado: sin viáticos, con caleta.
+    await request(server())
+      .post('/api/viajes')
+      .send({
+        fechaInicio: '2099-05-10',
+        fechaFin: '2099-05-10',
+        choferId: chofer1,
+        empresaId: 1,
+        vehiculoId: 2,
+        tituloViajeId: tituloViaje,
+        carga: 'CARGA NOMINA PERS',
+        recorrido: 'RUTA PERSONALIZADA',
+        montoViaje: 200,
+        combustible: 2000,
+        viaticos: 0,
+        peajes: 1000,
+        caleta: 300,
+        pagoChofer: 6000,
+        litros: 20,
+        tasa: 200,
+      })
+      .expect(200);
+
+    // Servicio especial: pago contratado no debe entrar en nómina.
+    await request(server())
+      .post('/api/servicios-especiales')
+      .send({
+        tituloServicioId: tituloServicio,
+        fecha: '2099-05-20',
+        vehiculoId: 1,
+        choferId: chofer1,
+        tasa: 100,
+        pagoContratadoUsd: 999,
+        pagoChoferBs: 7000,
+        litros: 30,
+        gastoCombustibleBs: 4000,
+        peajesBs: 1500,
+        caleta: 600,
+        pagoViajesUsd: 500,
+      })
+      .expect(200);
+
+    // Segundo chofer para validar separación de tablas.
+    await request(server())
+      .post('/api/servicios-especiales')
+      .send({
+        tituloServicioId: tituloServicio,
+        fecha: '2099-05-05',
+        vehiculoId: 1,
+        choferId: chofer2,
+        tasa: 50,
+        pagoContratadoUsd: 777,
+        pagoChoferBs: 5000,
+        litros: 5,
+        gastoCombustibleBs: 1000,
+        peajesBs: 500,
+        caleta: 100,
+        pagoViajesUsd: 300,
+      })
+      .expect(200);
+  });
+
+  afterAll(async () => {
+    await app?.close();
+    limpiarTmp(db);
+  });
+
+  it('guarda caleta y la incluye en el total del viaje', async () => {
+    const r = await request(server())
+      .post('/api/viajes')
+      .send({
+        fechaInicio: '2099-03-01',
+        fechaFin: '2099-03-01',
+        choferId: chofer2,
+        empresaId: 1,
+        vehiculoId: 1,
+        carga: 'CALETA TEST',
+        montoViaje: 100,
+        caleta: 500,
+        tasa: 100,
+      })
+      .expect(200);
+    expect(r.body.caleta).toBe(500);
+    // monto 100 * 100 = 10000; gastos = 500; total = 9500 Bs / 95 $.
+    expect(r.body.totalBs).toBe(9500);
+    expect(r.body.totalUsd).toBe(95);
+  });
+
+  it('agrupa por chofer viajes normales, personalizados y servicios', async () => {
+    const r = await request(server())
+      .get('/api/nomina?desde=2099-05-01&hasta=2099-05-31')
+      .expect(200);
+    expect(r.body).toHaveLength(2);
+
+    const uno = r.body.find((f: any) => f.choferId === chofer1);
+    expect(uno).toMatchObject({
+      chofer: 'Nómina Uno',
+      fechaInicio: '2099-05-02',
+      fechaFin: '2099-05-20',
+      viajes: 3,
+      viaticosBs: 1000,
+      viaticosUsd: 10,
+      peajesBs: 4500,
+      peajesUsd: 40,
+      gasoilLitros: 60,
+      gasoilBs: 9000,
+      gasoilUsd: 80,
+      caletaBs: 1400,
+      caletaUsd: 12.5,
+      totalGastosBs: 15900,
+      totalGastosUsd: 142.5,
+      pagoChoferBs: 17000,
+      pagoChoferUsd: 140,
+      totalGastosViajesBs: 32900,
+      totalGastosViajesUsd: 282.5,
+    });
+    expect(uno.vehiculos).toEqual(expect.arrayContaining(['Gandola', 'Camion']));
+    expect(uno.recorridos).toEqual(
+      expect.arrayContaining(['RUTA NORMAL', 'RUTA PERSONALIZADA', 'Servicio nómina']),
+    );
+    // El pago contratado (999) no se suma en ninguna fila de nómina.
+    expect(uno.totalGastosUsd).not.toBe(999);
+
+    expect(uno.detalle).toHaveLength(3);
+    expect(uno.detalle.map((d: any) => d.origen)).toEqual([
+      'NORMAL',
+      'PERSONALIZADO',
+      'SERVICIO ESPECIAL',
+    ]);
+    const normal = uno.detalle.find((d: any) => d.origen === 'NORMAL');
+    expect(normal).toMatchObject({
+      titulo: '',
+      fechaInicio: '2099-05-02',
+      fechaFin: '2099-05-03',
+      recorrido: 'RUTA NORMAL',
+      litros: 10,
+      viaticosBs: 1000,
+      peajesBs: 2000,
+      gasoilBs: 3000,
+      caletaBs: 500,
+      pagoChoferBs: 4000,
+      tasa: 100,
+      totalGastosBs: 6500,
+      totalGastosUsd: 65,
+      pagoChoferUsd: 40,
+      totalGastosViajesBs: 10500,
+      totalGastosViajesUsd: 105,
+    });
+    const personalizado = uno.detalle.find((d: any) => d.origen === 'PERSONALIZADO');
+    expect(personalizado).toMatchObject({
+      titulo: 'Nómina personalizada',
+      viaticosBs: 0,
+      caletaBs: 300,
+    });
+    const servicio = uno.detalle.find((d: any) => d.origen === 'SERVICIO ESPECIAL');
+    expect(servicio).toMatchObject({
+      titulo: 'Servicio nómina',
+      litros: 30,
+      peajesBs: 1500,
+      gasoilBs: 4000,
+      caletaBs: 600,
+      pagoChoferBs: 7000,
+    });
+    expect(servicio).not.toHaveProperty('pagoContratadoUsd');
+    // El detalle suma exactamente lo mostrado en el resumen del chofer.
+    const sumaDetalle = (campo: string) =>
+      uno.detalle.reduce((s: number, d: any) => s + d[campo], 0);
+    expect(sumaDetalle('viaticosBs')).toBe(uno.viaticosBs);
+    expect(sumaDetalle('peajesBs')).toBe(uno.peajesBs);
+    expect(sumaDetalle('gasoilBs')).toBe(uno.gasoilBs);
+    expect(sumaDetalle('caletaBs')).toBe(uno.caletaBs);
+    expect(sumaDetalle('pagoChoferBs')).toBe(uno.pagoChoferBs);
+    expect(sumaDetalle('totalGastosBs')).toBe(uno.totalGastosBs);
+    expect(sumaDetalle('totalGastosUsd')).toBe(uno.totalGastosUsd);
+
+    const dos = r.body.find((f: any) => f.choferId === chofer2);
+    expect(dos).toMatchObject({
+      viajes: 1,
+      gasoilLitros: 5,
+      gasoilBs: 1000,
+      gasoilUsd: 20,
+      peajesBs: 500,
+      peajesUsd: 10,
+      caletaBs: 100,
+      caletaUsd: 2,
+      pagoChoferBs: 5000,
+      pagoChoferUsd: 100,
+      totalGastosBs: 1600,
+      totalGastosUsd: 32,
+      totalGastosViajesBs: 6600,
+      totalGastosViajesUsd: 132,
+    });
+  });
+
+  it('filtra por chofer y valida el rango de fechas', async () => {
+    const r = await request(server())
+      .get(`/api/nomina?desde=2099-05-01&hasta=2099-05-31&choferId=${chofer1}`)
+      .expect(200);
+    expect(r.body).toHaveLength(1);
+    expect(r.body[0].choferId).toBe(chofer1);
+
+    await request(server())
+      .get('/api/nomina?desde=2099-05-31&hasta=2099-05-01')
+      .expect(400);
+    await request(server()).get('/api/nomina?desde=05/01/2099').expect(400);
+  });
+
+  it('genera el PDF con una tabla por chofer y totales', async () => {
+    const r = await descargar(
+      app,
+      '/api/export/nomina?desde=2099-05-01&hasta=2099-05-31',
+    );
+    expect(r.status).toBe(200);
+    expect(r.buffer.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(r.headers['content-disposition']).toContain(
+      'nomina_2099-05-01_2099-05-31.pdf',
+    );
+
+    const { text, numpages } = await pdfParse(r.buffer);
+    const plano = text.replace(/\s+/g, ' ');
+    expect(plano).toMatch(/NÓMINA UNO/i);
+    expect(plano).toMatch(/NÓMINA DOS/i);
+    expect(plano).toMatch(/VIATICOS/i);
+    expect(plano).toMatch(/PEAJES/i);
+    expect(plano).toMatch(/GASOIL/i);
+    expect(plano).toMatch(/CALETA/i);
+    expect(plano).toMatch(/TOTAL GASTOS/i);
+    expect(plano).toMatch(/PAGO CHOFER/i);
+    expect(plano).toMatch(/TOTAL GTS VIAJES/i);
+    expect(plano).toContain('32.900,00');
+    expect(plano).toContain('17.000,00');
+    expect(numpages).toBeGreaterThanOrEqual(2);
+  });
+
+  it('genera el Excel con detalle de viajes antes del resumen por chofer', async () => {
+    const r = await descargar(
+      app,
+      '/api/export/nomina/xlsx?desde=2099-05-01&hasta=2099-05-31',
+    );
+    expect(r.status).toBe(200);
+    expect(r.headers['content-type']).toContain(
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    expect(r.headers['content-disposition']).toContain(
+      'nomina_2099-05-01_2099-05-31.xlsx',
+    );
+
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(r.buffer);
+    const ws = wb.getWorksheet('Nómina');
+    expect(ws).toBeTruthy();
+
+    const rows: any[][] = [];
+    ws!.eachRow({ includeEmpty: true }, (row) => {
+      const vals: any[] = [];
+      for (let c = 1; c <= 18; c += 1) vals.push(row.getCell(c).value);
+      rows.push(vals);
+    });
+    const planos = rows.map((fila) => fila.map((v) => String(v ?? '')));
+
+    expect(planos.some((f) => f[0] === 'DETALLE DE VIAJES')).toBe(true);
+    expect(planos.some((f) => f[0] === 'ORIGEN' && f[1] === 'TÍTULO')).toBe(true);
+    expect(planos.some((f) => f[9] === 'GASOIL BS/LTS')).toBe(true);
+    expect(planos.some((f) => f[11] === 'PAGO CHOFER')).toBe(true);
+    expect(planos.some((f) => f[13] === 'TOTAL GASTOS SIN PAGO CHOFER')).toBe(true);
+    expect(planos.some((f) => f[14] === 'TOTAL GTS')).toBe(true);
+    const normal = planos.find((f) => f[0] === 'NORMAL');
+    expect(normal).toBeTruthy();
+    expect(normal).toContain('RUTA NORMAL');
+    expect(normal).toContain('500'); // caleta Bs
+    expect(normal?.[9]).toBe('3.000,00/10 lts'); // Gasoil Bs/litros
+    expect(normal?.[11]).toContain('Bs 4.000,00 / $ 40,00');
+    expect(normal?.[13]).toContain('Bs 6.500,00 / $ 65,00');
+    expect(normal?.[14]).toContain('Bs 10.500,00 / $ 105,00');
+    const servicio = planos.find((f) => f[0] === 'SERVICIO ESPECIAL');
+    expect(servicio).toBeTruthy();
+    expect(servicio).toContain('Servicio nómina');
+    // El resumen aparece después del detalle de cada chofer.
+    const idxUno = planos.findIndex((f) => f[0] === 'Nómina Uno');
+    const idxDetalle = planos.findIndex(
+      (f, i) => i > idxUno && f[0] === 'DETALLE DE VIAJES',
+    );
+    const idxResumen = planos.findIndex(
+      (f, i) => i > idxDetalle && f[0] === 'GASTOS VIAJES' && f[1] === 'LITROS',
+    );
+    expect(idxUno).toBeGreaterThanOrEqual(0);
+    expect(idxDetalle).toBeGreaterThan(idxUno);
+    expect(idxResumen).toBeGreaterThan(idxDetalle);
+    expect(planos.some((f) => f[0] === 'TOTAL GASTOS' && f[3] === '15900')).toBe(true);
+  });
+});

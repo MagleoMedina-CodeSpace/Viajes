@@ -67,6 +67,31 @@ export class ViajeRepository {
     return qb.getMany();
   }
 
+  /** Viajes normales y personalizados para la nómina (sin filtro de título). */
+  buscarNomina(
+    desde?: string,
+    hasta?: string,
+    choferId?: number | null,
+  ): Promise<Viaje[]> {
+    const qb = this.repo
+      .createQueryBuilder('v')
+      .leftJoinAndSelect('v.chofer', 'chofer')
+      .leftJoinAndSelect('v.vehiculo', 'vehiculo')
+      .leftJoinAndSelect('v.tituloViaje', 'tituloViaje')
+      .orderBy('v.fechaInicio', 'ASC')
+      .addOrderBy('v.id', 'ASC');
+    if (choferId != null && Number.isFinite(choferId) && choferId > 0) {
+      qb.andWhere('v.chofer_id = :choferId', { choferId });
+    }
+    if (desde) {
+      qb.andWhere('v.fechaInicio >= :desde', { desde: dateOnlyToMillis(desde) });
+    }
+    if (hasta) {
+      qb.andWhere('v.fechaInicio <= :hasta', { hasta: dateOnlyToMillis(hasta) });
+    }
+    return qb.getMany();
+  }
+
   /**
    * Viajes personalizados de varios títulos a la vez (reporte fusionado).
    * Con la lista vacía no hay nada que buscar.

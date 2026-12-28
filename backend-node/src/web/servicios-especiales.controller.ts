@@ -66,6 +66,10 @@ export class ServicioEspecialRequest {
   peajesBs?: number;
 
   @IsOptional()
+  @IsNumber({}, { message: 'La caleta debe ser numérica' })
+  caleta?: number;
+
+  @IsOptional()
   @IsNumber({}, { message: 'El pago de viajes debe ser numérico' })
   pagoViajesUsd?: number;
 }
@@ -158,6 +162,7 @@ export class ServicioEspecialController {
       servicio.gastoCombustibleBs = Number(req.gastoCombustibleBs) || 0;
     }
     if (req.peajesBs !== undefined) servicio.peajesBs = Number(req.peajesBs) || 0;
+    if (req.caleta !== undefined) servicio.caleta = Number(req.caleta) || 0;
     if (req.pagoViajesUsd !== undefined) {
       servicio.pagoViajesUsd = Number(req.pagoViajesUsd) || 0;
     }

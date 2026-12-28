@@ -26,6 +26,7 @@ const inventario_pdf_service_1 = require("../service/inventario-pdf.service");
 const etiqueta_pdf_service_1 = require("../service/etiqueta-pdf.service");
 const inspeccion_pdf_service_1 = require("../service/inspeccion-pdf.service");
 const servicios_service_1 = require("../service/servicios.service");
+const nomina_service_1 = require("../service/nomina.service");
 const relacion_reportes_service_1 = require("../service/relacion-reportes.service");
 const empresa_repository_1 = require("../repo/empresa.repository");
 const titulo_viaje_repository_1 = require("../repo/titulo-viaje.repository");
@@ -62,7 +63,8 @@ let ExportController = class ExportController {
     inventarioPdf;
     inspeccionPdf;
     etiquetaPdf;
-    constructor(servicio, reporteServicio, empresaRepo, tituloViajeRepo, gastosServicio, impuestosServicio, gasoilServicio, estacionarioServicio, ingresosServicio, relacionServicio, serviciosEspeciales, serviciosServicio, inventarioPdf, inspeccionPdf, etiquetaPdf) {
+    nominaServicio;
+    constructor(servicio, reporteServicio, empresaRepo, tituloViajeRepo, gastosServicio, impuestosServicio, gasoilServicio, estacionarioServicio, ingresosServicio, relacionServicio, serviciosEspeciales, serviciosServicio, inventarioPdf, inspeccionPdf, etiquetaPdf, nominaServicio) {
         this.servicio = servicio;
         this.reporteServicio = reporteServicio;
         this.empresaRepo = empresaRepo;
@@ -78,6 +80,7 @@ let ExportController = class ExportController {
         this.inventarioPdf = inventarioPdf;
         this.inspeccionPdf = inspeccionPdf;
         this.etiquetaPdf = etiquetaPdf;
+        this.nominaServicio = nominaServicio;
     }
     async nombre(empresaId, prefijo, desde, hasta) {
         const empresa = empresaId != null ? await this.empresaRepo.findById(empresaId) : null;
@@ -310,6 +313,42 @@ let ExportController = class ExportController {
         const nombre = await this.nombre(idEmpresa > 0 ? idEmpresa : null, 'reporte', desde, hasta);
         res.setHeader('Content-Type', 'application/pdf');
         res.setHeader('Content-Disposition', `attachment; filename="${nombre}.pdf"`);
+        res.setHeader('Content-Length', String(buffer.length));
+        res.end(buffer);
+    }
+    async nominaXlsx(res, desde, hasta, choferId) {
+        if (desde && !FECHA.test(desde)) {
+            throw new api_exception_1.ApiException(400, 'Fecha inválida: se espera YYYY-MM-DD');
+        }
+        if (hasta && !FECHA.test(hasta)) {
+            throw new api_exception_1.ApiException(400, 'Fecha inválida: se espera YYYY-MM-DD');
+        }
+        if (desde && hasta && desde > hasta) {
+            throw new api_exception_1.ApiException(400, 'La fecha hasta no puede ser anterior a la fecha desde');
+        }
+        const idChofer = choferId ? Number(choferId) : null;
+        const buffer = await this.nominaServicio.crearXlsx(desde, hasta, idChofer != null && Number.isFinite(idChofer) && idChofer > 0 ? idChofer : null);
+        const nombre = `nomina_${fechaArchivo(desde, 'inicio')}_${fechaArchivo(hasta, 'hoy')}.xlsx`;
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        res.setHeader('Content-Disposition', `attachment; filename="${nombre}"`);
+        res.setHeader('Content-Length', String(buffer.length));
+        res.end(buffer);
+    }
+    async nomina(res, desde, hasta, choferId) {
+        if (desde && !FECHA.test(desde)) {
+            throw new api_exception_1.ApiException(400, 'Fecha inválida: se espera YYYY-MM-DD');
+        }
+        if (hasta && !FECHA.test(hasta)) {
+            throw new api_exception_1.ApiException(400, 'Fecha inválida: se espera YYYY-MM-DD');
+        }
+        if (desde && hasta && desde > hasta) {
+            throw new api_exception_1.ApiException(400, 'La fecha hasta no puede ser anterior a la fecha desde');
+        }
+        const idChofer = choferId ? Number(choferId) : null;
+        const buffer = await this.nominaServicio.crearPdf(desde, hasta, idChofer != null && Number.isFinite(idChofer) && idChofer > 0 ? idChofer : null);
+        const nombre = `nomina_${fechaArchivo(desde, 'inicio')}_${fechaArchivo(hasta, 'hoy')}.pdf`;
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="${nombre}"`);
         res.setHeader('Content-Length', String(buffer.length));
         res.end(buffer);
     }
@@ -569,6 +608,26 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], ExportController.prototype, "reporte", null);
 __decorate([
+    (0, common_1.Get)('nomina/xlsx'),
+    __param(0, (0, common_1.Res)()),
+    __param(1, (0, common_1.Query)('desde')),
+    __param(2, (0, common_1.Query)('hasta')),
+    __param(3, (0, common_1.Query)('choferId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, String]),
+    __metadata("design:returntype", Promise)
+], ExportController.prototype, "nominaXlsx", null);
+__decorate([
+    (0, common_1.Get)('nomina'),
+    __param(0, (0, common_1.Res)()),
+    __param(1, (0, common_1.Query)('desde')),
+    __param(2, (0, common_1.Query)('hasta')),
+    __param(3, (0, common_1.Query)('choferId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, String]),
+    __metadata("design:returntype", Promise)
+], ExportController.prototype, "nomina", null);
+__decorate([
     (0, common_1.Get)('gastos-varios'),
     __param(0, (0, common_1.Res)()),
     __param(1, (0, common_1.Query)('desde')),
@@ -655,6 +714,7 @@ exports.ExportController = ExportController = __decorate([
         servicios_service_1.ServiciosService,
         inventario_pdf_service_1.InventarioPdfService,
         inspeccion_pdf_service_1.InspeccionPdfService,
-        etiqueta_pdf_service_1.EtiquetaPdfService])
+        etiqueta_pdf_service_1.EtiquetaPdfService,
+        nomina_service_1.NominaService])
 ], ExportController);
 //# sourceMappingURL=export.controller.js.map

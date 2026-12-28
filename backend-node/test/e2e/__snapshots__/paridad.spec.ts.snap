@@ -981,6 +981,7 @@ exports[`backend Node viajes actualizar-404 1`] = `
 exports[`backend Node viajes actualizar-reemplaza-gastos 1`] = `
 {
   "body": {
+    "caleta": 0,
     "carga": "Neveras",
     "chofer": {
       "apellido": "Muñoz",
@@ -1047,6 +1048,7 @@ exports[`backend Node viajes chofer-inexistente 1`] = `
 exports[`backend Node viajes crear-con-gastos 1`] = `
 {
   "body": {
+    "caleta": 0,
     "carga": "Papa",
     "chofer": {
       "apellido": "Muñoz",
@@ -1127,6 +1129,7 @@ exports[`backend Node viajes filtrar-empresa 1`] = `
 {
   "body": [
     {
+      "caleta": 0,
       "carga": "Demo gastos varios",
       "chofer": {
         "apellido": "Muñoz",
@@ -1184,6 +1187,7 @@ exports[`backend Node viajes filtrar-empresa-fechas 1`] = `
 {
   "body": [
     {
+      "caleta": 0,
       "carga": "Demo gastos varios",
       "chofer": {
         "apellido": "Muñoz",
@@ -1241,6 +1245,7 @@ exports[`backend Node viajes filtrar-fechas 1`] = `
 {
   "body": [
     {
+      "caleta": 0,
       "carga": "Demo gastos varios",
       "chofer": {
         "apellido": "Muñoz",
@@ -1290,6 +1295,7 @@ exports[`backend Node viajes filtrar-fechas 1`] = `
       "viaticos": 50,
     },
     {
+      "caleta": 0,
       "carga": "FRIGORIFICOS",
       "chofer": {
         "apellido": "Muñoz",
@@ -1346,6 +1352,7 @@ exports[`backend Node viajes listar 1`] = `
 {
   "body": [
     {
+      "caleta": 0,
       "carga": "Demo gastos varios",
       "chofer": {
         "apellido": "Muñoz",
@@ -1395,6 +1402,7 @@ exports[`backend Node viajes listar 1`] = `
       "viaticos": 50,
     },
     {
+      "caleta": 0,
       "carga": "FRIGORIFICOS",
       "chofer": {
         "apellido": "Muñoz",
@@ -1441,6 +1449,7 @@ exports[`backend Node viajes listar-final 1`] = `
 {
   "body": [
     {
+      "caleta": 0,
       "carga": "Neveras",
       "chofer": {
         "apellido": "Muñoz",

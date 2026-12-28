@@ -83,6 +83,8 @@ import { TituloImpuestoController } from './web/titulos-impuesto.controller';
 import { TituloViajeController } from './web/titulos-viaje.controller';
 import { TituloServicioController } from './web/titulos-servicio.controller';
 import { ServicioEspecialController } from './web/servicios-especiales.controller';
+import { NominaController } from './web/nomina.controller';
+import { NominaService } from './service/nomina.service';
 import { InventariosController } from './web/inventarios.controller';
 import { EtiquetasController } from './web/etiquetas.controller';
 import { VehiculoController } from './web/vehiculos.controller';
@@ -165,6 +167,7 @@ const ENTIDADES = [
     TituloViajeController,
     TituloServicioController,
     ServicioEspecialController,
+    NominaController,
     InventariosController,
     EtiquetasController,
     VehiculoController,
@@ -209,6 +212,7 @@ const ENTIDADES = [
     ReporteEmpresaService,
     RelacionReportesService,
     ServiciosEspecialesService,
+    NominaService,
     ServiciosService,
     InspeccionPdfService,
     TursoSyncService,

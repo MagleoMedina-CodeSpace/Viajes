@@ -50,6 +50,16 @@ const COLUMNAS = [
         ddl: 'ALTER TABLE vehiculos ADD COLUMN privado integer NOT NULL DEFAULT 0',
     },
     {
+        tabla: 'viajes',
+        columna: 'caleta',
+        ddl: 'ALTER TABLE viajes ADD COLUMN caleta real NOT NULL DEFAULT 0',
+    },
+    {
+        tabla: 'servicios_especiales',
+        columna: 'caleta',
+        ddl: 'ALTER TABLE servicios_especiales ADD COLUMN caleta real NOT NULL DEFAULT 0',
+    },
+    {
         tabla: 'titulo_servicio',
         columna: 'id',
         ddl: `CREATE TABLE IF NOT EXISTS titulo_servicio (
@@ -73,6 +83,7 @@ const COLUMNAS = [
       litros real NOT NULL DEFAULT 0,
       gasto_combustible_bs real NOT NULL DEFAULT 0,
       peajes_bs real NOT NULL DEFAULT 0,
+      caleta real NOT NULL DEFAULT 0,
       pago_viajes_usd real NOT NULL DEFAULT 0,
       total_bs_gastos real NOT NULL DEFAULT 0,
       total_usd_gastos real NOT NULL DEFAULT 0,

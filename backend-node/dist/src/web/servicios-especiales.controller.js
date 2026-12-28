@@ -36,6 +36,7 @@ class ServicioEspecialRequest {
     litros;
     gastoCombustibleBs;
     peajesBs;
+    caleta;
     pagoViajesUsd;
 }
 exports.ServicioEspecialRequest = ServicioEspecialRequest;
@@ -88,6 +89,11 @@ __decorate([
     (0, class_validator_1.IsNumber)({}, { message: 'Los peajes deben ser numéricos' }),
     __metadata("design:type", Number)
 ], ServicioEspecialRequest.prototype, "peajesBs", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsNumber)({}, { message: 'La caleta debe ser numérica' }),
+    __metadata("design:type", Number)
+], ServicioEspecialRequest.prototype, "caleta", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsNumber)({}, { message: 'El pago de viajes debe ser numérico' }),
@@ -175,6 +181,8 @@ let ServicioEspecialController = class ServicioEspecialController {
         }
         if (req.peajesBs !== undefined)
             servicio.peajesBs = Number(req.peajesBs) || 0;
+        if (req.caleta !== undefined)
+            servicio.caleta = Number(req.caleta) || 0;
         if (req.pagoViajesUsd !== undefined) {
             servicio.pagoViajesUsd = Number(req.pagoViajesUsd) || 0;
         }

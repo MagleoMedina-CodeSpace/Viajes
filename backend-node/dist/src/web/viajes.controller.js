@@ -51,6 +51,7 @@ class ViajeRequest {
     combustible;
     viaticos;
     peajes;
+    caleta;
     pagoChofer;
     litros;
     refCombustible;
@@ -175,6 +176,7 @@ let ViajeController = class ViajeController {
         viaje.combustible = cero(req.combustible);
         viaje.viaticos = cero(req.viaticos);
         viaje.peajes = cero(req.peajes);
+        viaje.caleta = cero(req.caleta);
         viaje.pagoChofer = cero(req.pagoChofer);
         viaje.litros = cero(req.litros);
         viaje.refCombustible = referencia(req.refCombustible);
@@ -206,6 +208,7 @@ let ViajeController = class ViajeController {
         const gastos = (viaje.combustible ?? 0) +
             (viaje.viaticos ?? 0) +
             (viaje.peajes ?? 0) +
+            (viaje.caleta ?? 0) +
             (viaje.pagoChofer ?? 0) +
             gastosVarios;
         const totalBs = montoBs - gastos;

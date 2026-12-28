@@ -639,6 +639,102 @@
   color: var(--accent);
 }
 
+/* ---------- Nómina ---------- */
+
+.nomina-bloque {
+  gap: 10px;
+}
+
+.nomina-chofer {
+  font-size: 18px;
+  font-weight: 800;
+  color: #1f7a4d;
+  text-transform: uppercase;
+}
+
+.nomina-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1f7a4d;
+  text-transform: uppercase;
+}
+
+.nomina-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.nomina-meta > div {
+  padding: 8px 10px;
+  border-right: 1px solid var(--border);
+}
+
+.nomina-meta > div:last-child {
+  border-right: none;
+}
+
+.nomina-meta span {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.nomina-meta strong {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+}
+
+.nomina-detalle-titulo {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.nomina-detalle {
+  min-width: 1400px;
+}
+
+.nomina-tabla tr.nomina-total td {
+  font-weight: 800;
+  background: #f1f5f9;
+}
+
+.nomina-pago-final {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  color: #1f7a4d;
+  font-size: 16px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.nomina-pago-final strong {
+  font-size: 18px;
+}
+
+@media (max-width: 720px) {
+  .nomina-meta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nomina-meta > div {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nomina-meta > div:last-child {
+    border-bottom: none;
+  }
+}
+
 /* ---------- Stock de gasoil (global) ---------- */
 
 .stock-gasoil-panel {

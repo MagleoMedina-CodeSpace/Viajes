@@ -49,6 +49,9 @@ export class ServicioEspecial {
   @Column({ name: 'peajes_bs', type: 'float', default: 0 })
   peajesBs: number;
 
+  @Column({ type: 'float', default: 0 })
+  caleta: number;
+
   @Column({ name: 'pago_viajes_usd', type: 'float', default: 0 })
   pagoViajesUsd: number;
 

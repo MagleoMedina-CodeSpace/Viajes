@@ -32,6 +32,7 @@ export function gastosViaje(viaje) {
     (Number(viaje?.combustible) || 0) +
       (Number(viaje?.viaticos) || 0) +
       (Number(viaje?.peajes) || 0) +
+      (Number(viaje?.caleta) || 0) +
       (Number(viaje?.pagoChofer) || 0) +
       gastosVarios,
   )

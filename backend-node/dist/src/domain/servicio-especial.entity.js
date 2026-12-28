@@ -27,6 +27,7 @@ let ServicioEspecial = class ServicioEspecial {
     litros;
     gastoCombustibleBs;
     peajesBs;
+    caleta;
     pagoViajesUsd;
     totalBsGastos;
     totalUsdGastos;
@@ -80,6 +81,10 @@ __decorate([
     (0, typeorm_1.Column)({ name: 'peajes_bs', type: 'float', default: 0 }),
     __metadata("design:type", Number)
 ], ServicioEspecial.prototype, "peajesBs", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ type: 'float', default: 0 }),
+    __metadata("design:type", Number)
+], ServicioEspecial.prototype, "caleta", void 0);
 __decorate([
     (0, typeorm_1.Column)({ name: 'pago_viajes_usd', type: 'float', default: 0 }),
     __metadata("design:type", Number)

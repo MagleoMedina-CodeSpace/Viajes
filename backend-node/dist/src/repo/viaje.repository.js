@@ -63,6 +63,25 @@ let ViajeRepository = class ViajeRepository {
         }
         return qb.getMany();
     }
+    buscarNomina(desde, hasta, choferId) {
+        const qb = this.repo
+            .createQueryBuilder('v')
+            .leftJoinAndSelect('v.chofer', 'chofer')
+            .leftJoinAndSelect('v.vehiculo', 'vehiculo')
+            .leftJoinAndSelect('v.tituloViaje', 'tituloViaje')
+            .orderBy('v.fechaInicio', 'ASC')
+            .addOrderBy('v.id', 'ASC');
+        if (choferId != null && Number.isFinite(choferId) && choferId > 0) {
+            qb.andWhere('v.chofer_id = :choferId', { choferId });
+        }
+        if (desde) {
+            qb.andWhere('v.fechaInicio >= :desde', { desde: (0, dates_1.dateOnlyToMillis)(desde) });
+        }
+        if (hasta) {
+            qb.andWhere('v.fechaInicio <= :hasta', { hasta: (0, dates_1.dateOnlyToMillis)(hasta) });
+        }
+        return qb.getMany();
+    }
     buscarPorTitulos(tituloIds, empresaId, vehiculoId, desde, hasta) {
         if (tituloIds.length === 0)
             return Promise.resolve([]);

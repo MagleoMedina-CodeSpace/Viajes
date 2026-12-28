@@ -12,6 +12,7 @@ import { InventarioPdfService } from '../service/inventario-pdf.service';
 import { EtiquetaPdfService } from '../service/etiqueta-pdf.service';
 import { InspeccionPdfService } from '../service/inspeccion-pdf.service';
 import { ServiciosService } from '../service/servicios.service';
+import { NominaService } from '../service/nomina.service';
 import {
   RelacionReportesService,
   TIPOS_RELACION,
@@ -61,6 +62,7 @@ export class ExportController {
     private readonly inventarioPdf: InventarioPdfService,
     private readonly inspeccionPdf: InspeccionPdfService,
     private readonly etiquetaPdf: EtiquetaPdfService,
+    private readonly nominaServicio: NominaService,
   ) {}
 
   /** Nombre base "<prefijo>_<empresa>_<desde>_<hasta>" para adjuntar. */
@@ -454,6 +456,69 @@ export class ExportController {
     const nombre = await this.nombre(idEmpresa > 0 ? idEmpresa : null, 'reporte', desde, hasta);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${nombre}.pdf"`);
+    res.setHeader('Content-Length', String(buffer.length));
+    res.end(buffer);
+  }
+
+  /** Excel de nómina: detalle de viajes y resumen por chofer. */
+  @Get('nomina/xlsx')
+  async nominaXlsx(
+    @Res() res: Response,
+    @Query('desde') desde?: string,
+    @Query('hasta') hasta?: string,
+    @Query('choferId') choferId?: string,
+  ) {
+    if (desde && !FECHA.test(desde)) {
+      throw new ApiException(400, 'Fecha inválida: se espera YYYY-MM-DD');
+    }
+    if (hasta && !FECHA.test(hasta)) {
+      throw new ApiException(400, 'Fecha inválida: se espera YYYY-MM-DD');
+    }
+    if (desde && hasta && desde > hasta) {
+      throw new ApiException(400, 'La fecha hasta no puede ser anterior a la fecha desde');
+    }
+    const idChofer = choferId ? Number(choferId) : null;
+    const buffer = await this.nominaServicio.crearXlsx(
+      desde,
+      hasta,
+      idChofer != null && Number.isFinite(idChofer) && idChofer > 0 ? idChofer : null,
+    );
+    const nombre = `nomina_${fechaArchivo(desde, 'inicio')}_${fechaArchivo(hasta, 'hoy')}.xlsx`;
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+    res.setHeader('Content-Disposition', `attachment; filename="${nombre}"`);
+    res.setHeader('Content-Length', String(buffer.length));
+    res.end(buffer);
+  }
+
+  /** PDF de nómina: una tabla por chofer en el intervalo indicado. */
+  @Get('nomina')
+  async nomina(
+    @Res() res: Response,
+    @Query('desde') desde?: string,
+    @Query('hasta') hasta?: string,
+    @Query('choferId') choferId?: string,
+  ) {
+    if (desde && !FECHA.test(desde)) {
+      throw new ApiException(400, 'Fecha inválida: se espera YYYY-MM-DD');
+    }
+    if (hasta && !FECHA.test(hasta)) {
+      throw new ApiException(400, 'Fecha inválida: se espera YYYY-MM-DD');
+    }
+    if (desde && hasta && desde > hasta) {
+      throw new ApiException(400, 'La fecha hasta no puede ser anterior a la fecha desde');
+    }
+    const idChofer = choferId ? Number(choferId) : null;
+    const buffer = await this.nominaServicio.crearPdf(
+      desde,
+      hasta,
+      idChofer != null && Number.isFinite(idChofer) && idChofer > 0 ? idChofer : null,
+    );
+    const nombre = `nomina_${fechaArchivo(desde, 'inicio')}_${fechaArchivo(hasta, 'hoy')}.pdf`;
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombre}"`);
     res.setHeader('Content-Length', String(buffer.length));
     res.end(buffer);
   }

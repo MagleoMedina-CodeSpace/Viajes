@@ -17,13 +17,16 @@ export function servicioVacio(tasa = '') {
     litros: '',
     gastoCombustibleBs: '',
     peajesBs: '',
+    caleta: '',
     pagoViajesUsd: '',
   }
 }
 
 /** Totales calculados (misma regla que el backend). */
 export function calcularTotales(form) {
-  const totalBsGastos = red2(num(form.pagoChoferBs) + num(form.gastoCombustibleBs) + num(form.peajesBs))
+  const totalBsGastos = red2(
+    num(form.pagoChoferBs) + num(form.gastoCombustibleBs) + num(form.peajesBs) + num(form.caleta),
+  )
   const tasa = num(form.tasa)
   const totalUsdGastos = red2(num(form.pagoContratadoUsd) + (tasa > 0 ? totalBsGastos / tasa : 0))
   return {
@@ -46,6 +49,7 @@ export function servicioPayload(form) {
     litros: num(form.litros),
     gastoCombustibleBs: num(form.gastoCombustibleBs),
     peajesBs: num(form.peajesBs),
+    caleta: num(form.caleta),
     pagoViajesUsd: num(form.pagoViajesUsd),
   }
 }
@@ -63,6 +67,7 @@ export function servicioAForm(servicio) {
     litros: String(servicio.litros ?? ''),
     gastoCombustibleBs: String(servicio.gastoCombustibleBs ?? ''),
     peajesBs: String(servicio.peajesBs ?? ''),
+    caleta: String(servicio.caleta ?? ''),
     pagoViajesUsd: String(servicio.pagoViajesUsd ?? ''),
   }
 }

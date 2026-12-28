@@ -37,6 +37,25 @@ let ServicioEspecialRepository = class ServicioEspecialRepository {
             order: { fecha: 'DESC', id: 'DESC' },
         });
     }
+    buscarNomina(desde, hasta, choferId) {
+        const qb = this.repo
+            .createQueryBuilder('s')
+            .leftJoinAndSelect('s.chofer', 'chofer')
+            .leftJoinAndSelect('s.vehiculo', 'vehiculo')
+            .leftJoinAndSelect('s.tituloServicio', 'tituloServicio')
+            .orderBy('s.fecha', 'ASC')
+            .addOrderBy('s.id', 'ASC');
+        if (choferId != null && Number.isFinite(choferId) && choferId > 0) {
+            qb.andWhere('s.chofer_id = :choferId', { choferId });
+        }
+        if (desde) {
+            qb.andWhere('s.fecha >= :desde', { desde: (0, dates_1.dateOnlyToMillis)(desde) });
+        }
+        if (hasta) {
+            qb.andWhere('s.fecha <= :hasta', { hasta: (0, dates_1.dateOnlyToMillis)(hasta) });
+        }
+        return qb.getMany();
+    }
     findById(id) {
         return this.repo.findOne({
             where: { id },
