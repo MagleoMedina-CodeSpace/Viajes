@@ -17,7 +17,17 @@ export default function Vehiculos() {
   const [formRef, enfocarFormulario] = useFocoFormulario()
 
   function cargar() {
-    return api.get('/vehiculos').then(setLista)
+    return api.get('/vehiculos').then((datos) => {
+      const orden = (a, b, campo) =>
+        String(a[campo] ?? '').localeCompare(String(b[campo] ?? ''), 'es', {
+          sensitivity: 'base',
+        })
+      setLista(
+        [...datos].sort(
+          (a, b) => orden(a, b, 'marca') || orden(a, b, 'modelo') || orden(a, b, 'placa'),
+        ),
+      )
+    })
   }
 
   useEffect(() => {

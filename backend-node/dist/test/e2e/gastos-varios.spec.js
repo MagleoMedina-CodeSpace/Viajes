@@ -206,6 +206,7 @@ describe('Gastos varios (titulo_gasto + gastos_varios)', () => {
             const { text } = await pdfParse(r.buffer);
             const plano = text.replace(/\s+/g, '').toUpperCase();
             expect(plano).toContain('GASTOSVARIOS');
+            expect(plano).not.toContain('PERIODO');
             expect(plano).not.toContain('SUBTOTAL');
             expect(plano).toContain('TOTALGENERAL');
             expect(plano).toContain('ALCALDÍA');

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { FiEdit2, FiTrash2, FiX, FiCheck } from 'react-icons/fi'
 import { api, money, fecha } from '../api/client.js'
+import { gastosViaje } from '../api/gastos.js'
 import Modal from '../components/Modal.jsx'
 import Confirmar from '../components/Confirmar.jsx'
 import CrearViaje from './CrearViaje.jsx'
@@ -173,34 +174,41 @@ export default function Viajes() {
                   <th>Inicio</th>
                   <th>Tipo vehículo</th>
                   <th>Chofer</th>
-                  <th>Carga</th>
+                  <th className="derecha">Gastos</th>
                   <th className="derecha">Total $</th>
+                  <th>Carga</th>
                 </tr>
               </thead>
               <tbody>
-                {filas.map((viaje) => (
-                  <tr key={viaje.id}>
-                    <td className="centro">
-                      <button type="button" className="btn-pequeno" onClick={() => setEditando(viaje)}>
-                        <FiEdit2 aria-hidden="true" /> Editar
-                      </button>
-                      <button
-                        type="button"
-                        className="btn pequeno peligro"
-                        onClick={() => setPorEliminar(viaje)}
-                      >
-                        <FiTrash2 aria-hidden="true" /> Eliminar
-                      </button>
-                    </td>
-                    <td>{fecha(viaje.fechaInicio)}</td>
-                    <td>{viaje.vehiculo?.tipo || '—'}</td>
-                    <td>
-                      {viaje.chofer.nombre} {viaje.chofer.apellido}
-                    </td>
-                    <td>{viaje.carga}</td>
-                    <td className="derecha">{money(viaje.totalUsd)}</td>
-                  </tr>
-                ))}
+                {filas.map((viaje) => {
+                  const gasto = gastosViaje(viaje)
+                  return (
+                    <tr key={viaje.id}>
+                      <td className="centro">
+                        <button type="button" className="btn-pequeno" onClick={() => setEditando(viaje)}>
+                          <FiEdit2 aria-hidden="true" /> Editar
+                        </button>
+                        <button
+                          type="button"
+                          className="btn pequeno peligro"
+                          onClick={() => setPorEliminar(viaje)}
+                        >
+                          <FiTrash2 aria-hidden="true" /> Eliminar
+                        </button>
+                      </td>
+                      <td>{fecha(viaje.fechaInicio)}</td>
+                      <td>{viaje.vehiculo?.tipo || '—'}</td>
+                      <td>
+                        {viaje.chofer.nombre} {viaje.chofer.apellido}
+                      </td>
+                      <td className="derecha">
+                        Bs {money(gasto.bs)} / $ {money(gasto.usd)}
+                      </td>
+                      <td className="derecha">{money(viaje.totalUsd)}</td>
+                      <td>{viaje.carga}</td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>

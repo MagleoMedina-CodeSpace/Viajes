@@ -187,6 +187,7 @@ describe('Gastos de impuestos (titulo_impuesto + gastos_impuestos)', () => {
             const { text } = await pdfParse(r.buffer);
             const plano = text.replace(/\s+/g, '').toUpperCase();
             expect(plano).toContain('GASTOSDEIMPUESTOS');
+            expect(plano).not.toContain('PERIODO');
             expect(plano).not.toContain('SUBTOTAL');
             expect(plano).toContain('TOTALGENERAL');
             expect(plano).toContain('IVSS');

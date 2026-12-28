@@ -25,6 +25,7 @@ const CAMPOS_NUEVOS_INVENTARIO = [
   'luces_direccionales',
   'faros',
   'luces_traseras',
+  'trampa_agua',
 ];
 
 /** Columnas nuevas que puede no tener una base ya existente. */

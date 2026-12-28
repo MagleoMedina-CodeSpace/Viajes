@@ -175,6 +175,12 @@ export class Inventario {
   @Column({ name: 'elevavidrios_obs', type: 'varchar', length: 300, nullable: true })
   elevavidriosObs?: string | null;
 
+  @Column({ name: 'trampa_agua', type: 'boolean', default: false })
+  trampaAgua: boolean;
+
+  @Column({ name: 'trampa_agua_obs', type: 'varchar', length: 300, nullable: true })
+  trampaAguaObs?: string | null;
+
   @Column({ type: 'varchar', length: 1000, nullable: true })
   observaciones?: string | null;
 

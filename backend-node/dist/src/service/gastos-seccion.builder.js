@@ -229,6 +229,14 @@ function htmlResumenTitulos(params) {
     const vacio = filas.length
         ? ''
         : `<tr><td colspan="3" class="vacio">Sin gastos en este intervalo.</td></tr>`;
+    const totalGeneral = filas.length
+        ? `
+        <tr class="total-general">
+          <td>TOTAL GENERAL</td>
+          <td class="num">$ ${(0, exports.formatearDinero)(totalUsd)}</td>
+          <td class="num">Bs ${(0, exports.formatearDinero)(totalBs)}</td>
+        </tr>`
+        : '';
     return `
       <!DOCTYPE html>
       <html lang="es">
@@ -291,19 +299,11 @@ function htmlResumenTitulos(params) {
           tbody tr { page-break-inside: avoid; }
           tbody tr.par td { background-color: #f4f6fa; }
           td.vacio { text-align: center; color: #6b7280; font-style: italic; padding: 14px; }
-          .total-general {
-            margin-top: 12px;
-            text-align: right;
-            font-size: 12pt;
-            font-weight: bold;
-          }
-          .total-general .caja {
-            display: inline-block;
-            background: #2f6fed;
+          tr.total-general td {
+            background-color: #2f6fed;
             color: #ffffff;
-            padding: 6px 14px;
-            margin-left: 6px;
-            border-radius: 6px;
+            font-weight: bold;
+            font-size: 10pt;
           }
         </style>
       </head>
@@ -315,7 +315,6 @@ function htmlResumenTitulos(params) {
         </div>
 
         <div class="resumen">
-          <span class="dato"><span class="k">PERIODO</span>${(0, exports.escapar)(rango)}</span>
           <span class="dato"><span class="k">REGISTROS</span>${cantidad}</span>
         </div>
 
@@ -330,17 +329,9 @@ function htmlResumenTitulos(params) {
           <tbody>
             ${cuerpo}
             ${vacio}
+            ${totalGeneral}
           </tbody>
         </table>
-
-        ${filas.length
-        ? `
-        <div class="total-general">
-          TOTAL GENERAL
-          <span class="caja">$ ${(0, exports.formatearDinero)(totalUsd)}</span>
-          <span class="caja">Bs ${(0, exports.formatearDinero)(totalBs)}</span>
-        </div>`
-        : ''}
       </body>
       </html>
     `;

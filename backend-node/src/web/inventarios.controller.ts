@@ -243,6 +243,14 @@ export class InventarioRequest {
   elevavidriosObs?: string;
 
   @IsOptional()
+  trampaAgua?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300, { message: 'La observación admite hasta 300 caracteres' })
+  trampaAguaObs?: string;
+
+  @IsOptional()
   @IsString()
   @MaxLength(1000, { message: 'Las observaciones admiten hasta 1000 caracteres' })
   observaciones?: string;
@@ -365,6 +373,7 @@ export class InventariosController {
     inventario.lucesInternas = Boolean(req.lucesInternas);
     inventario.manillas = Boolean(req.manillas);
     inventario.elevavidrios = Boolean(req.elevavidrios);
+    inventario.trampaAgua = Boolean(req.trampaAgua);
     inventario.cintaAmarreObs = this.texto(req.cintaAmarreObs);
     inventario.cauchoRepuestoObs = this.texto(req.cauchoRepuestoObs);
     inventario.palancaRuedaObs = this.texto(req.palancaRuedaObs);
@@ -373,6 +382,7 @@ export class InventariosController {
     inventario.lucesInternasObs = this.texto(req.lucesInternasObs);
     inventario.manillasObs = this.texto(req.manillasObs);
     inventario.elevavidriosObs = this.texto(req.elevavidriosObs);
+    inventario.trampaAguaObs = this.texto(req.trampaAguaObs);
 
     inventario.observaciones = this.texto(req.observaciones);
 

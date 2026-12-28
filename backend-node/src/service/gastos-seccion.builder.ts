@@ -351,6 +351,15 @@ export function htmlResumenTitulos(params: ResumenTitulosHtmlParams): string {
     ? ''
     : `<tr><td colspan="3" class="vacio">Sin gastos en este intervalo.</td></tr>`;
 
+  const totalGeneral = filas.length
+    ? `
+        <tr class="total-general">
+          <td>TOTAL GENERAL</td>
+          <td class="num">$ ${formatearDinero(totalUsd)}</td>
+          <td class="num">Bs ${formatearDinero(totalBs)}</td>
+        </tr>`
+    : '';
+
   return `
       <!DOCTYPE html>
       <html lang="es">
@@ -413,19 +422,11 @@ export function htmlResumenTitulos(params: ResumenTitulosHtmlParams): string {
           tbody tr { page-break-inside: avoid; }
           tbody tr.par td { background-color: #f4f6fa; }
           td.vacio { text-align: center; color: #6b7280; font-style: italic; padding: 14px; }
-          .total-general {
-            margin-top: 12px;
-            text-align: right;
-            font-size: 12pt;
-            font-weight: bold;
-          }
-          .total-general .caja {
-            display: inline-block;
-            background: #2f6fed;
+          tr.total-general td {
+            background-color: #2f6fed;
             color: #ffffff;
-            padding: 6px 14px;
-            margin-left: 6px;
-            border-radius: 6px;
+            font-weight: bold;
+            font-size: 10pt;
           }
         </style>
       </head>
@@ -437,7 +438,6 @@ export function htmlResumenTitulos(params: ResumenTitulosHtmlParams): string {
         </div>
 
         <div class="resumen">
-          <span class="dato"><span class="k">PERIODO</span>${escapar(rango)}</span>
           <span class="dato"><span class="k">REGISTROS</span>${cantidad}</span>
         </div>
 
@@ -452,19 +452,9 @@ export function htmlResumenTitulos(params: ResumenTitulosHtmlParams): string {
           <tbody>
             ${cuerpo}
             ${vacio}
+            ${totalGeneral}
           </tbody>
         </table>
-
-        ${
-          filas.length
-            ? `
-        <div class="total-general">
-          TOTAL GENERAL
-          <span class="caja">$ ${formatearDinero(totalUsd)}</span>
-          <span class="caja">Bs ${formatearDinero(totalBs)}</span>
-        </div>`
-            : ''
-        }
       </body>
       </html>
     `;

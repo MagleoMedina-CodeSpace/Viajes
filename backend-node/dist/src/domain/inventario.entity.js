@@ -67,6 +67,8 @@ let Inventario = class Inventario {
     manillasObs;
     elevavidrios;
     elevavidriosObs;
+    trampaAgua;
+    trampaAguaObs;
     observaciones;
     campos;
 };
@@ -280,6 +282,14 @@ __decorate([
     (0, typeorm_1.Column)({ name: 'elevavidrios_obs', type: 'varchar', length: 300, nullable: true }),
     __metadata("design:type", Object)
 ], Inventario.prototype, "elevavidriosObs", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ name: 'trampa_agua', type: 'boolean', default: false }),
+    __metadata("design:type", Boolean)
+], Inventario.prototype, "trampaAgua", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ name: 'trampa_agua_obs', type: 'varchar', length: 300, nullable: true }),
+    __metadata("design:type", Object)
+], Inventario.prototype, "trampaAguaObs", void 0);
 __decorate([
     (0, typeorm_1.Column)({ type: 'varchar', length: 1000, nullable: true }),
     __metadata("design:type", Object)

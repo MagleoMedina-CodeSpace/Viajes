@@ -168,7 +168,7 @@ export default function ModificarGastos() {
 
   return (
     <>
-      <div className="rejilla">
+      <div className="rejilla modificar-gastos">
         <section className="tarjeta ancho-completo">
           <h2>Títulos de gasto</h2>
           <form ref={tituloRef} onSubmit={agregarTitulo} className="form linea">
@@ -187,7 +187,7 @@ export default function ModificarGastos() {
           {titulos.length === 0 ? (
             <p className="vacio">Sin títulos todavía.</p>
           ) : (
-            <div className="tabla-envoltura">
+            <div className="tabla-envoltura tabla-envoltura-limitada">
               <table className="tabla limitada">
                 <thead>
                   <tr>
@@ -198,7 +198,7 @@ export default function ModificarGastos() {
                 <tbody>
                   {titulos.map((t) => (
                     <tr key={t.id}>
-                      <td>
+                      <td data-label="Nombre">
                         {editandoTitulo?.id === t.id ? (
                           <input
                             type="text"
@@ -212,7 +212,7 @@ export default function ModificarGastos() {
                           t.nombre
                         )}
                       </td>
-                      <td className="centro">
+                      <td className="centro" data-label="Acciones">
                         {editandoTitulo?.id === t.id ? (
                           <>
                             <button type="button" className="btn-pequeno" onClick={guardarTitulo}>
@@ -297,6 +297,7 @@ export default function ModificarGastos() {
               <table className="tabla compacta">
                 <thead>
                   <tr>
+                    <th className="centro">Acciones</th>
                     <th>Fecha</th>
                     <th className="texto">Título</th>
                     <th>N° factura</th>
@@ -306,22 +307,12 @@ export default function ModificarGastos() {
                     <th className="derecha">Tasa</th>
                     <th className="derecha">%DB</th>
                     <th className="texto">N° REF</th>
-                    <th className="centro">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
                   {registros.map((g) => (
                     <tr key={g.id}>
-                      <td>{fecha(g.fecha)}</td>
-                      <td className="texto">{g.tituloGasto?.nombre}</td>
-                      <td>{g.numero}</td>
-                      <td className="texto">{g.motivo}</td>
-                      <td className="derecha">{money(g.montoUsd)}</td>
-                      <td className="derecha">{money(g.montoBs)}</td>
-                      <td className="derecha">{money(g.tasa)}</td>
-                      <td className="derecha">{money(g.porcentajeDb)}</td>
-                      <td className="texto">{g.referencia}</td>
-                      <td className="centro">
+                      <td className="centro" data-label="Acciones">
                         <button
                           type="button"
                           className="btn-pequeno"
@@ -336,6 +327,29 @@ export default function ModificarGastos() {
                         >
                           <FiTrash2 aria-hidden="true" /> Eliminar
                         </button>
+                      </td>
+                      <td data-label="Fecha">{fecha(g.fecha)}</td>
+                      <td className="texto" data-label="Título">
+                        {g.tituloGasto?.nombre}
+                      </td>
+                      <td data-label="N° factura">{g.numero}</td>
+                      <td className="texto" data-label="Motivo">
+                        {g.motivo}
+                      </td>
+                      <td className="derecha" data-label="Monto $">
+                        {money(g.montoUsd)}
+                      </td>
+                      <td className="derecha" data-label="Monto Bs">
+                        {money(g.montoBs)}
+                      </td>
+                      <td className="derecha" data-label="Tasa">
+                        {money(g.tasa)}
+                      </td>
+                      <td className="derecha" data-label="%DB">
+                        {money(g.porcentajeDb)}
+                      </td>
+                      <td className="texto" data-label="N° REF">
+                        {g.referencia}
                       </td>
                     </tr>
                   ))}

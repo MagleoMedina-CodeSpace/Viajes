@@ -22,6 +22,23 @@ function hoyISO() {
 export const num = (v) => Number(String(v).replace(',', '.')) || 0
 export const red2 = (v) => Math.round((v + Number.EPSILON) * 100) / 100
 
+/** Gastos del viaje en Bs y su equivalente en $ según la tasa del viaje. */
+export function gastosViaje(viaje) {
+  const gastosVarios = (viaje?.gastos ?? []).reduce(
+    (s, g) => s + (Number(g.monto) || 0),
+    0,
+  )
+  const bs = red2(
+    (Number(viaje?.combustible) || 0) +
+      (Number(viaje?.viaticos) || 0) +
+      (Number(viaje?.peajes) || 0) +
+      (Number(viaje?.pagoChofer) || 0) +
+      gastosVarios,
+  )
+  const tasa = Number(viaje?.tasa) || 0
+  return { bs, usd: tasa > 0 ? red2(bs / tasa) : 0 }
+}
+
 /** Convierte el formulario a payload numérico para la API. */
 export function gastoPayload(form, tituloGastoId) {
   return {

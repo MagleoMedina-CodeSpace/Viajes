@@ -36,6 +36,8 @@ const inventarioBase = (extra: Record<string, unknown> = {}) => ({
   filtroFecha: '2026-03-15',
   cintaAmarre: true,
   cintaAmarreObs: 'Amarre nuevo',
+  trampaAgua: true,
+  trampaAguaObs: 'Sin agua acumulada',
   cauchoRepuesto: false,
   lucesLaterales: true,
   lucesLateralesObs: 'Derecha intermitente',
@@ -87,6 +89,8 @@ describe('Inventariado de vehículos', () => {
     expect(r.body.filtroFecha).toBe('2026-03-15');
     expect(r.body.cintaAmarre).toBe(true);
     expect(r.body.cintaAmarreObs).toBe('Amarre nuevo');
+    expect(r.body.trampaAgua).toBe(true);
+    expect(r.body.trampaAguaObs).toBe('Sin agua acumulada');
     expect(r.body.cauchoRepuesto).toBe(false);
     expect(r.body.lucesLaterales).toBe(true);
     expect(r.body.lucesLateralesObs).toBe('Derecha intermitente');
@@ -186,6 +190,7 @@ describe('Inventariado de vehículos', () => {
     expect(texto).toContain('Extintor vencido');
     expect(texto).toMatch(/cinta de amarre/i);
     expect(texto).toMatch(/elevavidrios/i);
+    expect(texto).toMatch(/trampa de agua/i);
     expect(texto).toMatch(/caja de herramientas/i);
     expect(texto).toMatch(/luces traseras/i);
     expect(texto).toMatch(/observaciones generales/i);

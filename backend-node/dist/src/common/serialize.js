@@ -270,6 +270,8 @@ function inventarioJson(i) {
         manillasObs: text(i.manillasObs),
         elevavidrios: Boolean(i.elevavidrios),
         elevavidriosObs: text(i.elevavidriosObs),
+        trampaAgua: Boolean(i.trampaAgua),
+        trampaAguaObs: text(i.trampaAguaObs),
         observaciones: text(i.observaciones),
         campos: (i.campos ?? [])
             .slice()

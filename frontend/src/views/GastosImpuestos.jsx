@@ -468,6 +468,7 @@ function ImpModificar() {
               <table className="tabla">
                 <thead>
                   <tr>
+                    <th className="centro">Acciones</th>
                     <th>Fecha</th>
                     <th>Tipo</th>
                     <th>N°</th>
@@ -477,21 +478,11 @@ function ImpModificar() {
                     <th className="derecha">Tasa</th>
                     <th className="derecha">%DB</th>
                     <th>N° REF</th>
-                    <th className="centro">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
                   {registros.map((g) => (
                     <tr key={g.id}>
-                      <td>{fecha(g.fecha)}</td>
-                      <td>{g.tituloImpuesto?.nombre}</td>
-                      <td>{g.numero}</td>
-                      <td>{g.motivo}</td>
-                      <td className="derecha">{money(g.montoUsd)}</td>
-                      <td className="derecha">{money(g.montoBs)}</td>
-                      <td className="derecha">{money(g.tasa)}</td>
-                      <td className="derecha">{money(g.porcentajeDb)}</td>
-                      <td>{g.referencia}</td>
                       <td className="centro">
                         <button type="button" className="btn-pequeno" onClick={() => editar(g)}>
                           <FiEdit2 aria-hidden="true" /> Editar
@@ -504,6 +495,15 @@ function ImpModificar() {
                           <FiTrash2 aria-hidden="true" /> Eliminar
                         </button>
                       </td>
+                      <td>{fecha(g.fecha)}</td>
+                      <td>{g.tituloImpuesto?.nombre}</td>
+                      <td>{g.numero}</td>
+                      <td>{g.motivo}</td>
+                      <td className="derecha">{money(g.montoUsd)}</td>
+                      <td className="derecha">{money(g.montoBs)}</td>
+                      <td className="derecha">{money(g.tasa)}</td>
+                      <td className="derecha">{money(g.porcentajeDb)}</td>
+                      <td>{g.referencia}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -727,10 +727,18 @@ function ImpConsultar() {
                 </div>
               ))}
 
-              <p className="resumen-total">
-                <span>TOTAL GENERAL $ {money(vistaPrevia.totalUsd)}</span>
-                <span>Bs {money(vistaPrevia.totalBs)}</span>
-              </p>
+              <div className="tabla-envoltura tabla-total-general">
+                <table className="tabla">
+                  <tbody>
+                    <tr className="suma">
+                      <td colSpan={3}>TOTAL GENERAL</td>
+                      <td className="derecha">{money(vistaPrevia.totalUsd)}</td>
+                      <td className="derecha">{money(vistaPrevia.totalBs)}</td>
+                      <td></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </>
           )}
 

@@ -68,6 +68,7 @@ function htmlInventario(inventario, logoUri = '', plantilla = false) {
         ['Luces internas', i.lucesInternas, i.lucesInternasObs],
         ['Manillas', i.manillas, i.manillasObs],
         ['Elevavidrios', i.elevavidrios, i.elevavidriosObs],
+        ['Trampa de agua', i.trampaAgua, i.trampaAguaObs],
     ].map(([nombre, valor, observacion]) => [nombre, plantilla ? CASILLAS : siNo(valor), observacion ?? '']);
     const mantenimiento = [
         [

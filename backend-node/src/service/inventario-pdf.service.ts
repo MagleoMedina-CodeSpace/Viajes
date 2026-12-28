@@ -87,6 +87,7 @@ export function htmlInventario(
       ['Luces internas', i.lucesInternas, i.lucesInternasObs],
       ['Manillas', i.manillas, i.manillasObs],
       ['Elevavidrios', i.elevavidrios, i.elevavidriosObs],
+      ['Trampa de agua', i.trampaAgua, i.trampaAguaObs],
     ] as [string, boolean | undefined, string | null | undefined][]
   ).map(
     ([nombre, valor, observacion]) =>

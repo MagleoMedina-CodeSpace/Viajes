@@ -31,6 +31,7 @@ const MANTENIMIENTO_SI_NO = [
   { campo: 'lucesInternas', obs: 'lucesInternasObs', label: 'Luces internas' },
   { campo: 'manillas', obs: 'manillasObs', label: 'Manillas' },
   { campo: 'elevavidrios', obs: 'elevavidriosObs', label: 'Elevavidrios' },
+  { campo: 'trampaAgua', obs: 'trampaAguaObs', label: 'Trampa de agua' },
 ]
 
 /** Formulario compartido para registrar y editar un inventario. */

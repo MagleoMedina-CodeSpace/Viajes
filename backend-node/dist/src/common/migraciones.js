@@ -17,6 +17,7 @@ const CAMPOS_NUEVOS_INVENTARIO = [
     'luces_direccionales',
     'faros',
     'luces_traseras',
+    'trampa_agua',
 ];
 const COLUMNAS = [
     {

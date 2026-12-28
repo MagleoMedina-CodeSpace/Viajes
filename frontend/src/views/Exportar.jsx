@@ -72,7 +72,7 @@ export default function Exportar() {
 
       <div className="disposicion-exportar">
         <section className="tarjeta">
-          <h2>Filtros</h2>
+          <h2>Viajes Normales</h2>
           <p className="ayuda">
             Todo vacío exporta el histórico completo. Empresa y vehículo son opcionales: sin elegir
             ninguno se listan todos los viajes.

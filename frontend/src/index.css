@@ -282,6 +282,11 @@ label.check input[type='radio'] {
   color: var(--text);
 }
 
+/* Fila de total general al pie de la vista previa. */
+.tabla-total-general {
+  margin-top: 14px;
+}
+
 /* Totales generales al pie de la vista previa. */
 .resumen-total {
   display: flex;

@@ -184,12 +184,18 @@ export default function ConsultarGastos() {
                 </div>
               ))}
 
-              <p className="resumen-total">
-                <span>
-                  TOTAL GENERAL $ {money(vistaPrevia.totalUsd)}
-                </span>
-                <span>Bs {money(vistaPrevia.totalBs)}</span>
-              </p>
+              <div className="tabla-envoltura tabla-total-general">
+                <table className="tabla">
+                  <tbody>
+                    <tr className="suma">
+                      <td colSpan={3}>TOTAL GENERAL</td>
+                      <td className="derecha">{money(vistaPrevia.totalUsd)}</td>
+                      <td className="derecha">{money(vistaPrevia.totalBs)}</td>
+                      <td></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </>
           )}
 

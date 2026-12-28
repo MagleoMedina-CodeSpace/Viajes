@@ -91,6 +91,8 @@ class InventarioRequest {
     manillasObs;
     elevavidrios;
     elevavidriosObs;
+    trampaAgua;
+    trampaAguaObs;
     observaciones;
     campos;
 }
@@ -356,6 +358,16 @@ __decorate([
 ], InventarioRequest.prototype, "elevavidriosObs", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Boolean)
+], InventarioRequest.prototype, "trampaAgua", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MaxLength)(300, { message: 'La observación admite hasta 300 caracteres' }),
+    __metadata("design:type", String)
+], InventarioRequest.prototype, "trampaAguaObs", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsString)(),
     (0, class_validator_1.MaxLength)(1000, { message: 'Las observaciones admiten hasta 1000 caracteres' }),
     __metadata("design:type", String)
@@ -457,6 +469,7 @@ let InventariosController = class InventariosController {
         inventario.lucesInternas = Boolean(req.lucesInternas);
         inventario.manillas = Boolean(req.manillas);
         inventario.elevavidrios = Boolean(req.elevavidrios);
+        inventario.trampaAgua = Boolean(req.trampaAgua);
         inventario.cintaAmarreObs = this.texto(req.cintaAmarreObs);
         inventario.cauchoRepuestoObs = this.texto(req.cauchoRepuestoObs);
         inventario.palancaRuedaObs = this.texto(req.palancaRuedaObs);
@@ -465,6 +478,7 @@ let InventariosController = class InventariosController {
         inventario.lucesInternasObs = this.texto(req.lucesInternasObs);
         inventario.manillasObs = this.texto(req.manillasObs);
         inventario.elevavidriosObs = this.texto(req.elevavidriosObs);
+        inventario.trampaAguaObs = this.texto(req.trampaAguaObs);
         inventario.observaciones = this.texto(req.observaciones);
         const campos = this.campos(req.campos);
         const guardado = await this.repo.guardar(inventario, campos);

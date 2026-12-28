@@ -59,6 +59,8 @@ export function inventarioVacio() {
     manillasObs: '',
     elevavidrios: false,
     elevavidriosObs: '',
+    trampaAgua: false,
+    trampaAguaObs: '',
     observaciones: '',
     campos: [],
   }
@@ -119,6 +121,8 @@ export function inventarioPayload(form) {
     manillasObs: texto(form.manillasObs),
     elevavidrios: Boolean(form.elevavidrios),
     elevavidriosObs: texto(form.elevavidriosObs),
+    trampaAgua: Boolean(form.trampaAgua),
+    trampaAguaObs: texto(form.trampaAguaObs),
     observaciones: texto(form.observaciones),
     campos: (form.campos ?? [])
       .filter((c) => texto(c.titulo))
@@ -183,6 +187,8 @@ export function inventarioAForm(inventario) {
     manillasObs: inventario.manillasObs ?? '',
     elevavidrios: Boolean(inventario.elevavidrios),
     elevavidriosObs: inventario.elevavidriosObs ?? '',
+    trampaAgua: Boolean(inventario.trampaAgua),
+    trampaAguaObs: inventario.trampaAguaObs ?? '',
     observaciones: inventario.observaciones ?? '',
     campos: (inventario.campos ?? []).map((c) => ({
       titulo: c.titulo ?? '',

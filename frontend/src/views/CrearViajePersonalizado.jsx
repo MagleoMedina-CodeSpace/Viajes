@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { FiPlus, FiSave, FiEdit2, FiTrash2, FiX, FiRefreshCw } from 'react-icons/fi'
 import { api, fecha, money } from '../api/client.js'
+import { gastosViaje } from '../api/gastos.js'
 import Confirmar from '../components/Confirmar.jsx'
 import CrearViaje from './CrearViaje.jsx'
 
@@ -59,18 +60,7 @@ export default function CrearViajePersonalizado() {
     }, 0)
   }
 
-  /** Gastos del viaje en Bs y su equivalente en $ usando la tasa del viaje. */
-  function gastoViaje(v) {
-    const gastosBs = (v.gastos ?? []).reduce((s, g) => s + (Number(g.monto) || 0), 0)
-    const bs =
-      (Number(v.combustible) || 0) +
-      (Number(v.viaticos) || 0) +
-      (Number(v.peajes) || 0) +
-      (Number(v.pagoChofer) || 0) +
-      gastosBs
-    const tasa = Number(v.tasa) || 0
-    return { bs, usd: tasa > 0 ? bs / tasa : 0 }
-  }
+
 
   useEffect(() => {
     cargarTitulos().catch((e) => setError(e.message))
@@ -325,7 +315,7 @@ export default function CrearViajePersonalizado() {
               <tbody>
                 {viajes.map((v) => {
                   const seleccionado = viajeSeleccionadoId === v.id
-                  const gasto = gastoViaje(v)
+                  const gasto = gastosViaje(v)
                   return (
                     <tr
                       key={v.id}
