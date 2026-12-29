@@ -78,6 +78,7 @@ export class ViajeRepository {
       .leftJoinAndSelect('v.chofer', 'chofer')
       .leftJoinAndSelect('v.vehiculo', 'vehiculo')
       .leftJoinAndSelect('v.tituloViaje', 'tituloViaje')
+      .leftJoinAndSelect('v.gastos', 'gastos')
       .orderBy('v.fechaInicio', 'ASC')
       .addOrderBy('v.id', 'ASC');
     if (choferId != null && Number.isFinite(choferId) && choferId > 0) {

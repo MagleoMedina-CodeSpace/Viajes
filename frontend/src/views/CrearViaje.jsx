@@ -590,16 +590,6 @@ export default function CrearViaje({ viaje, onGuardado, personalizado = false, e
                 />
               </label>
               <label>
-                Caleta (Bs)
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={form.caleta}
-                  onChange={(e) => set('caleta', e.target.value)}
-                />
-              </label>
-              <label>
                 Pago a choferes (Bs)
                 <input
                   type="number"
@@ -699,8 +689,8 @@ export default function CrearViaje({ viaje, onGuardado, personalizado = false, e
             <div className="fila-total">
               <span>
                 {personalizado
-                  ? 'Combustible + Peajes + Caleta + Pago a choferes (se resta)'
-                  : 'Combustible + Viáticos + Peajes + Caleta + Pago a choferes (se resta)'}
+                  ? 'Combustible + Peajes + Pago a choferes (se resta)'
+                  : 'Combustible + Viáticos + Peajes + Pago a choferes (se resta)'}
               </span>
               <strong>− {money(gastosBs)} Bs</strong>
             </div>

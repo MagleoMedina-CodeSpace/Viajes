@@ -114,6 +114,12 @@ let ServicioEspecialController = class ServicioEspecialController {
         const id = tituloId ? Number(tituloId) : null;
         return this.repo.buscar(id, desde, hasta).then((lista) => lista.map(serialize_1.servicioEspecialJson));
     }
+    async detalle(id) {
+        const servicio = await this.repo.findById(id);
+        if (!servicio)
+            throw new api_exception_1.ApiException(404, 'Servicio especial no encontrado');
+        return (0, serialize_1.servicioEspecialJson)(servicio);
+    }
     async crear(req) {
         const campos = {};
         if (req.tituloServicioId == null)
@@ -207,6 +213,13 @@ __decorate([
     __metadata("design:paramtypes", [String, String, String]),
     __metadata("design:returntype", void 0)
 ], ServicioEspecialController.prototype, "buscar", null);
+__decorate([
+    (0, common_1.Get)(':id'),
+    __param(0, (0, common_1.Param)('id', common_1.ParseIntPipe)),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number]),
+    __metadata("design:returntype", Promise)
+], ServicioEspecialController.prototype, "detalle", null);
 __decorate([
     (0, common_1.HttpCode)(common_1.HttpStatus.OK),
     (0, common_1.Post)(),

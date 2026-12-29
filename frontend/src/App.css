@@ -697,7 +697,11 @@
 }
 
 .nomina-detalle {
-  min-width: 1400px;
+  min-width: 1450px;
+}
+
+.nomina-detalle tbody tr {
+  cursor: pointer;
 }
 
 .nomina-tabla tr.nomina-total td {

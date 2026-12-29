@@ -113,6 +113,12 @@ let ViajeController = class ViajeController {
             .buscar(empresaId ? Number(empresaId) : null, vehiculoId ? Number(vehiculoId) : null, desde, hasta, tituloViajeId ? Number(tituloViajeId) : null)
             .then((lista) => lista.map(serialize_1.viajeJson));
     }
+    async detalle(id) {
+        const viaje = await this.repo.findById(id);
+        if (!viaje)
+            throw new api_exception_1.ApiException(404, 'Viaje no encontrado');
+        return (0, serialize_1.viajeJson)(viaje);
+    }
     crear(req) {
         const viaje = new viaje_entity_1.Viaje();
         return this.guardar(viaje, req).then(serialize_1.viajeJson);
@@ -277,6 +283,13 @@ __decorate([
     __metadata("design:paramtypes", [String, String, String, String, String]),
     __metadata("design:returntype", void 0)
 ], ViajeController.prototype, "listar", null);
+__decorate([
+    (0, common_1.Get)(':id'),
+    __param(0, (0, common_1.Param)('id', common_1.ParseIntPipe)),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number]),
+    __metadata("design:returntype", Promise)
+], ViajeController.prototype, "detalle", null);
 __decorate([
     (0, common_1.HttpCode)(common_1.HttpStatus.OK),
     (0, common_1.Post)(),

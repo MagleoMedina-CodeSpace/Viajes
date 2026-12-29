@@ -109,6 +109,13 @@ export class ViajeController {
       .then((lista) => lista.map(viajeJson));
   }
 
+  @Get(':id')
+  async detalle(@Param('id', ParseIntPipe) id: number) {
+    const viaje = await this.repo.findById(id);
+    if (!viaje) throw new ApiException(404, 'Viaje no encontrado');
+    return viajeJson(viaje);
+  }
+
   @HttpCode(HttpStatus.OK)
   @Post()
   crear(@Body() req: ViajeRequest) {

@@ -8,6 +8,7 @@ import { Viaje } from '../domain/viaje.entity';
 import { ServicioEspecial } from '../domain/servicio-especial.entity';
 import { ViajeRepository } from '../repo/viaje.repository';
 import { ServicioEspecialRepository } from '../repo/servicio-especial.repository';
+import { TasaRepository } from '../repo/tasa.repository';
 import {
   escapar,
   fechaCorta,
@@ -26,6 +27,9 @@ export interface FilaDetalleNomina {
   fechaFin?: string;
   vehiculo: string;
   recorrido: string;
+  gastosVarios: string;
+  gastosVariosBs: number;
+  gastosVariosUsd: number;
   litros: number;
   viaticosBs: number;
   viaticosUsd: number;
@@ -61,6 +65,8 @@ export interface FilaNomina {
   gasoilLitros: number;
   gasoilBs: number;
   gasoilUsd: number;
+  gastosVariosBs: number;
+  gastosVariosUsd: number;
   caletaBs: number;
   caletaUsd: number;
   totalGastosBs: number;
@@ -121,6 +127,8 @@ const acumulador = (choferId: number | null, chofer: string): Acumulador => ({
   gasoilLitros: 0,
   gasoilBs: 0,
   gasoilUsd: 0,
+  gastosVariosBs: 0,
+  gastosVariosUsd: 0,
   caletaBs: 0,
   caletaUsd: 0,
   totalGastosBs: 0,
@@ -147,6 +155,8 @@ const detalleNomina = (datos: {
   fechaFin?: string;
   vehiculo: string;
   recorrido: string;
+  gastosVarios?: string;
+  gastosVariosBs?: number;
   litros?: number;
   viaticosBs?: number;
   peajesBs?: number;
@@ -154,22 +164,34 @@ const detalleNomina = (datos: {
   caletaBs?: number;
   pagoChoferBs?: number;
   tasa?: number;
+  tasaReferencial?: number;
 }): FilaDetalleNomina => {
   const tasa = num(datos.tasa);
+  const tasaReferencial = num(datos.tasaReferencial);
   const litros = num(datos.litros);
   const viaticosBs = round2(num(datos.viaticosBs));
   const peajesBs = round2(num(datos.peajesBs));
   const gasoilBs = round2(num(datos.gasoilBs));
+  const gastosVariosBs = round2(num(datos.gastosVariosBs));
   const caletaBs = round2(num(datos.caletaBs));
-  const pagoChoferBs = round2(num(datos.pagoChoferBs));
+  const pagoChoferRegistradoBs = round2(num(datos.pagoChoferBs));
   const aUsd = (bs: number) => (tasa > 0 ? round2(bs / tasa) : 0);
   const viaticosUsd = aUsd(viaticosBs);
   const peajesUsd = aUsd(peajesBs);
   const gasoilUsd = aUsd(gasoilBs);
+  const gastosVariosUsd = aUsd(gastosVariosBs);
   const caletaUsd = aUsd(caletaBs);
-  const pagoChoferUsd = aUsd(pagoChoferBs);
-  const totalGastosBs = round2(viaticosBs + peajesBs + gasoilBs + caletaBs);
-  const totalGastosUsd = round2(viaticosUsd + peajesUsd + gasoilUsd + caletaUsd);
+  const pagoChoferUsd = aUsd(pagoChoferRegistradoBs);
+  const pagoChoferBs =
+    tasaReferencial > 0
+      ? round2(pagoChoferUsd * tasaReferencial)
+      : pagoChoferRegistradoBs;
+  const totalGastosBs = round2(
+    viaticosBs + peajesBs + gasoilBs + gastosVariosBs,
+  );
+  const totalGastosUsd = round2(
+    viaticosUsd + peajesUsd + gasoilUsd + gastosVariosUsd,
+  );
   return {
     id: datos.id,
     origen: datos.origen,
@@ -178,6 +200,9 @@ const detalleNomina = (datos: {
     fechaFin: datos.fechaFin,
     vehiculo: datos.vehiculo,
     recorrido: datos.recorrido,
+    gastosVarios: datos.gastosVarios?.trim() ?? '',
+    gastosVariosBs,
+    gastosVariosUsd,
     litros: round2(litros),
     viaticosBs,
     viaticosUsd,
@@ -210,6 +235,8 @@ const sumarDetalle = (g: Acumulador, d: FilaDetalleNomina) => {
   g.gasoilLitros += d.litros;
   g.gasoilBs += d.gasoilBs;
   g.gasoilUsd += d.gasoilUsd;
+  g.gastosVariosBs += d.gastosVariosBs;
+  g.gastosVariosUsd += d.gastosVariosUsd;
   g.caletaBs += d.caletaBs;
   g.caletaUsd += d.caletaUsd;
   g.pagoChoferBs += d.pagoChoferBs;
@@ -221,7 +248,11 @@ const sumarDetalle = (g: Acumulador, d: FilaDetalleNomina) => {
  * Los montos en Bs de cada registro se convierten a $ con su propia tasa.
  * El pago contratado de servicios especiales no forma parte de la nómina.
  */
-export function resumirNomina(viajes: Viaje[], servicios: ServicioEspecial[]): FilaNomina[] {
+export function resumirNomina(
+  viajes: Viaje[],
+  servicios: ServicioEspecial[],
+  tasaReferencial = 0,
+): FilaNomina[] {
   const grupos = new Map<string, Acumulador>();
 
   const obtener = (chofer: Viaje['chofer'] | ServicioEspecial['chofer']): Acumulador => {
@@ -248,6 +279,13 @@ export function resumirNomina(viajes: Viaje[], servicios: ServicioEspecial[]): F
         fechaFin: isoDe(v.fechaFin),
         vehiculo: etiquetaVehiculo(v.vehiculo),
         recorrido,
+        gastosVarios: (v.gastos ?? [])
+          .slice()
+          .sort((a, b) => a.id - b.id)
+          .map((g) => g.descripcion?.trim())
+          .filter(Boolean)
+          .join(' · '),
+        gastosVariosBs: (v.gastos ?? []).reduce((s, g) => s + num(g.monto), 0),
         litros: num(v.litros),
         viaticosBs: num(v.viaticos),
         peajesBs: num(v.peajes),
@@ -255,6 +293,7 @@ export function resumirNomina(viajes: Viaje[], servicios: ServicioEspecial[]): F
         caletaBs: num(v.caleta),
         pagoChoferBs: num(v.pagoChofer),
         tasa: num(v.tasa),
+        tasaReferencial,
       }),
     );
   }
@@ -277,6 +316,7 @@ export function resumirNomina(viajes: Viaje[], servicios: ServicioEspecial[]): F
         caletaBs: num(s.caleta),
         pagoChoferBs: num(s.pagoChoferBs),
         tasa: num(s.tasa),
+        tasaReferencial,
       }),
     );
   }
@@ -284,10 +324,10 @@ export function resumirNomina(viajes: Viaje[], servicios: ServicioEspecial[]): F
   return [...grupos.values()]
     .map((g) => {
       const totalGastosBs = round2(
-        g.viaticosBs + g.peajesBs + g.gasoilBs + g.caletaBs,
+        g.viaticosBs + g.peajesBs + g.gasoilBs + g.gastosVariosBs,
       );
       const totalGastosUsd = round2(
-        g.viaticosUsd + g.peajesUsd + g.gasoilUsd + g.caletaUsd,
+        g.viaticosUsd + g.peajesUsd + g.gasoilUsd + g.gastosVariosUsd,
       );
       const pagoChoferBs = round2(g.pagoChoferBs);
       const pagoChoferUsd = round2(g.pagoChoferUsd);
@@ -314,6 +354,8 @@ export function resumirNomina(viajes: Viaje[], servicios: ServicioEspecial[]): F
         gasoilLitros: round2(g.gasoilLitros),
         gasoilBs: round2(g.gasoilBs),
         gasoilUsd: round2(g.gasoilUsd),
+        gastosVariosBs: round2(g.gastosVariosBs),
+        gastosVariosUsd: round2(g.gastosVariosUsd),
         caletaBs: round2(g.caletaBs),
         caletaUsd: round2(g.caletaUsd),
         totalGastosBs,
@@ -339,20 +381,44 @@ export function htmlNomina(
   filas: FilaNomina[],
   rango: string,
   logoUri = '',
+  tasaReferencial = 0,
 ): string {
+  const cabecera = `
+        <div class="cab">
+          ${logoUri ? `<img class="logo" src="${logoUri}" alt="Logo" />` : ''}
+          <h1>Nómina</h1>
+          <p class="rango">${escapar(rango)}</p>
+          <p class="tasa">TASA REFERENCIAL: ${
+            tasaReferencial > 0
+              ? `Bs ${formatearDinero(tasaReferencial)} / $`
+              : '—'
+          }</p>
+        </div>`;
+  const itemDetalle = (d: FilaDetalleNomina): string => {
+    const fechas =
+      d.fechaInicio && d.fechaFin && d.fechaFin !== d.fechaInicio
+        ? `${fecha(d.fechaInicio)} al ${fecha(d.fechaFin)}`
+        : fecha(d.fechaInicio);
+    const titulo = d.titulo?.trim();
+    return `<li><strong>${fechas}</strong>${titulo ? ` · ${escapar(titulo)}` : ''} · ${escapar(d.vehiculo)} · ${escapar(d.recorrido)}</li>`;
+  };
   const bloques = filas
     .map(
       (f, indice) => `
       <section class="nomina-bloque${indice > 0 ? ' nueva-hoja' : ''}">
+        ${cabecera}
         <div class="chofer">${escapar(f.chofer)}</div>
-        <div class="sub">${escapar(f.vehiculos.join(' · ') || 'SIN VEHÍCULO')}</div>
-        <div class="sub">${escapar(f.recorridos.join(' · ') || '—')}</div>
 
         <div class="meta">
           <div><span>FECHA INICIO</span><strong>${fecha(f.fechaInicio)}</strong></div>
           <div><span>FECHA TERMINO</span><strong>${fecha(f.fechaFin)}</strong></div>
           <div><span>VIAJES</span><strong>${f.viajes}</strong></div>
         </div>
+
+        <div class="detalle-titulo">Detalle de viajes</div>
+        <ul class="detalle-viajes">
+          ${f.detalle.map(itemDetalle).join('')}
+        </ul>
 
         <table>
           <thead>
@@ -367,9 +433,13 @@ export function htmlNomina(
             <tr><td>VIATICOS</td><td></td><td class="num">${celda(f.viaticosUsd)}</td><td class="num">${celda(f.viaticosBs)}</td></tr>
             <tr><td>PEAJES</td><td></td><td class="num">${celda(f.peajesUsd)}</td><td class="num">${celda(f.peajesBs)}</td></tr>
             <tr><td>GASOIL</td><td class="num">${celda(f.gasoilLitros)}</td><td class="num">${celda(f.gasoilUsd)}</td><td class="num">${celda(f.gasoilBs)}</td></tr>
-            <tr><td>CALETA</td><td></td><td class="num">${celda(f.caletaUsd)}</td><td class="num">${celda(f.caletaBs)}</td></tr>
+            ${
+              f.gastosVariosBs || f.gastosVariosUsd
+                ? `<tr><td>GASTOS VARIOS</td><td></td><td class="num">${celda(f.gastosVariosUsd)}</td><td class="num">${celda(f.gastosVariosBs)}</td></tr>`
+                : ''
+            }
             <tr class="total"><td>TOTAL GASTOS</td><td></td><td class="num">${celda(f.totalGastosUsd)}</td><td class="num">${celda(f.totalGastosBs)}</td></tr>
-            <tr class="total"><td>PAGO CHOFER</td><td></td><td class="num">${celda(f.pagoChoferUsd)}</td><td class="num">${celda(f.pagoChoferBs)}</td></tr>
+            <tr class="total pago-chofer"><td>PAGO CHOFER</td><td></td><td class="num">${celda(f.pagoChoferUsd)}</td><td class="num">${celda(f.pagoChoferBs)}</td></tr>
             <tr class="total"><td>TOTAL GTS VIAJES</td><td></td><td class="num">${celda(f.totalGastosViajesUsd)}</td><td class="num">${celda(f.totalGastosViajesBs)}</td></tr>
           </tbody>
         </table>
@@ -388,7 +458,7 @@ export function htmlNomina(
       <head>
         <meta charset="utf-8" />
         <style>
-          @page { size: letter portrait; margin: 12mm; }
+          @page { size: letter portrait; margin: 11mm 10mm; }
           * { box-sizing: border-box; }
           body {
             font-family: Arial, Helvetica, sans-serif;
@@ -397,63 +467,96 @@ export function htmlNomina(
             padding: 0;
             -webkit-print-color-adjust: exact;
           }
-          .cab { text-align: center; margin-bottom: 14px; }
-          .logo { max-width: 170px; height: auto; margin-bottom: 4px; }
-          h1 {
-            font-size: 15px; font-weight: 800; color: #1f2937;
-            letter-spacing: 0.5px; margin: 0 0 2px; text-transform: uppercase;
+          .cab {
+            text-align: center; margin-bottom: 12px;
+            padding-bottom: 8px; border-bottom: 2px solid #c9a227;
           }
-          .rango { font-size: 11px; color: #4b5563; margin: 0; }
+          .logo { max-width: 150px; height: auto; margin-bottom: 4px; }
+          h1 {
+            font-size: 15px; font-weight: 800; color: #17212f;
+            letter-spacing: 0.6px; margin: 0 0 2px; text-transform: uppercase;
+          }
+          .rango { font-size: 10px; color: #4b5563; margin: 0; }
+          .tasa {
+            font-size: 9px; color: #1f2937; font-weight: 700;
+            margin: 3px 0 0;
+          }
           .nomina-bloque { page-break-inside: avoid; }
           .nomina-bloque.nueva-hoja { page-break-before: always; }
           .chofer {
-            color: #1f7a4d; font-size: 15px; font-weight: 800;
+            color: #000000; font-size: 16px; font-weight: 800;
             text-transform: uppercase; margin: 0 0 2px;
           }
+          .detalle-titulo {
+            margin: 8px 0 4px; font-size: 10px; font-weight: 800;
+            color: #17212f; text-transform: uppercase; letter-spacing: 0.4px;
+          }
+          .detalle-viajes {
+            margin: 0 0 10px; padding: 0 0 0 16px;
+            font-size: 8.5px; line-height: 1.35; color: #1f2937;
+          }
+          .detalle-viajes li { margin: 0 0 4px; page-break-inside: avoid; }
+          .detalle-viajes li::marker { color: #c9a227; }
+          .detalle-viajes strong { color: #1f2937; }
           .sub {
-            color: #1f7a4d; font-size: 11px; font-weight: 700;
+            color: #1f5f3d; font-size: 10.5px; font-weight: 700;
             text-transform: uppercase; margin: 0 0 2px;
+            overflow-wrap: anywhere;
           }
           .meta {
-            display: grid; grid-template-columns: repeat(3, 1fr);
-            gap: 0; margin: 14px 0 8px; border: 1px solid #1f2937;
+            display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0; margin: 12px 0 8px; border: 1px solid #cbd5e1;
+            border-radius: 4px; overflow: hidden;
           }
           .meta div {
-            padding: 5px 7px; border-right: 1px solid #1f2937;
-            font-size: 9.5px;
+            padding: 6px 8px; border-right: 1px solid #cbd5e1;
+            font-size: 9px; background: #f8fafc;
           }
           .meta div:last-child { border-right: none; }
-          .meta span { display: block; font-weight: 700; color: #374151; }
-          .meta strong { display: block; font-size: 11px; margin-top: 2px; }
+          .meta span { display: block; font-weight: 700; color: #475569; }
+          .meta strong { display: block; font-size: 11px; margin-top: 2px; color: #17212f; }
           table {
-            width: 100%; border-collapse: collapse;
-            border: 1px solid #1f2937; margin-bottom: 10px;
+            width: 100%; border-collapse: collapse; table-layout: fixed;
+            border: 1px solid #cbd5e1; margin-bottom: 10px;
           }
           th, td {
-            border: 1px solid #1f2937; padding: 5px 7px;
-            font-size: 10px; text-align: center;
+            border: 1px solid #cbd5e1; padding: 5px 7px;
+            font-size: 9.5px; text-align: center;
+            overflow-wrap: anywhere; word-break: break-word;
           }
-          th { font-size: 9px; font-weight: 800; background: #ffffff; }
+          th {
+            font-size: 8.5px; font-weight: 800; color: #ffffff;
+            background: #1f2937; text-transform: uppercase;
+          }
+          th:first-child, td:first-child { width: 42%; text-align: left; }
+          th:nth-child(2), td:nth-child(2) { width: 16%; }
+          th:nth-child(3), td:nth-child(3) { width: 20%; }
+          th:nth-child(4), td:nth-child(4) { width: 22%; }
           th.num, td.num { text-align: right; white-space: nowrap; }
-          tr.total td { font-weight: 800; background: #f1f5f9; }
+          tbody tr:nth-child(even) td { background: #f8fafc; }
+          tr.total td {
+            font-weight: 800; color: #1f2937; background: #e5e7eb !important;
+          }
+          tr.pago-chofer td {
+            background: #334155 !important;
+            color: #ffffff !important;
+            font-weight: 800;
+          }
           .pago-final {
             display: flex; justify-content: space-between; align-items: baseline;
-            color: #1f7a4d; font-size: 13px; font-weight: 800;
+            gap: 10px; color: #ffffff; background: #334155;
+            padding: 7px 10px; border-radius: 4px;
+            font-size: 12px; font-weight: 800;
             text-transform: uppercase; margin-top: 4px;
           }
-          .pago-final strong { font-size: 14px; }
+          .pago-final strong { font-size: 14px; white-space: nowrap; }
           .vacio { text-align: center; color: #6b7280; font-style: italic; padding: 20px; }
         </style>
       </head>
       <body>
-        <div class="cab">
-          ${logoUri ? `<img class="logo" src="${logoUri}" alt="Logo" />` : ''}
-          <h1>Nómina</h1>
-          <p class="rango">${escapar(rango)}</p>
-        </div>
         ${
           bloques ||
-          '<p class="vacio">Sin viajes ni servicios en este intervalo.</p>'
+          `${cabecera}<p class="vacio">Sin viajes ni servicios en este intervalo.</p>`
         }
       </body>
       </html>
@@ -465,18 +568,35 @@ export class NominaService {
   constructor(
     private readonly viajes: ViajeRepository,
     private readonly servicios: ServicioEspecialRepository,
+    private readonly tasaRepo: TasaRepository,
   ) {}
+
+  private async tasaReferencial(): Promise<number> {
+    const tasa = await this.tasaRepo.findTopByOrderByIdDesc();
+    const valor = Number(tasa?.valor);
+    return Number.isFinite(valor) && valor > 0 ? valor : 0;
+  }
+
+  private async consultarConTasa(
+    desde?: string,
+    hasta?: string,
+    choferId?: number | null,
+    tasaReferencial?: number,
+  ): Promise<FilaNomina[]> {
+    const [viajes, servicios, tasa] = await Promise.all([
+      this.viajes.buscarNomina(desde, hasta, choferId),
+      this.servicios.buscarNomina(desde, hasta, choferId),
+      tasaReferencial == null ? this.tasaReferencial() : Promise.resolve(tasaReferencial),
+    ]);
+    return resumirNomina(viajes, servicios, tasa);
+  }
 
   async consultar(
     desde?: string,
     hasta?: string,
     choferId?: number | null,
   ): Promise<FilaNomina[]> {
-    const [viajes, servicios] = await Promise.all([
-      this.viajes.buscarNomina(desde, hasta, choferId),
-      this.servicios.buscarNomina(desde, hasta, choferId),
-    ]);
-    return resumirNomina(viajes, servicios);
+    return this.consultarConTasa(desde, hasta, choferId);
   }
 
   /** Excel de nómina: por chofer, detalle de viajes y luego el resumen. */
@@ -561,11 +681,11 @@ export class NominaService {
           'FECHA FIN',
           'VEHÍCULO',
           'RECORRIDO',
+          'GASTOS VARIOS',
           'LITROS',
           'VIÁTICOS BS',
           'PEAJES BS',
           'GASOIL BS/LTS',
-          'CALETA BS',
           'PAGO CHOFER',
           'TASA',
           'TOTAL GASTOS SIN PAGO CHOFER',
@@ -589,11 +709,11 @@ export class NominaService {
           fechaCorta(d.fechaFin),
           d.vehiculo,
           d.recorrido,
+          d.gastosVarios || '',
           d.litros,
           d.viaticosBs,
           d.peajesBs,
           gasoilBsLts,
-          d.caletaBs,
           dualExcel(d.pagoChoferBs, d.pagoChoferUsd),
           d.tasa,
           dualExcel(d.totalGastosBs, d.totalGastosUsd),
@@ -611,7 +731,9 @@ export class NominaService {
       ]);
       fila(['PEAJES', '', f.peajesUsd, f.peajesBs]);
       fila(['GASOIL', f.gasoilLitros, f.gasoilUsd, f.gasoilBs]);
-      fila(['CALETA', '', f.caletaUsd, f.caletaBs]);
+      if (f.gastosVariosBs || f.gastosVariosUsd) {
+        fila(['GASTOS VARIOS', '', f.gastosVariosUsd, f.gastosVariosBs]);
+      }
       fila(['TOTAL GASTOS', '', f.totalGastosUsd, f.totalGastosBs], {
         total: true,
       });
@@ -638,7 +760,7 @@ export class NominaService {
     }
 
     const anchos = [
-      16, 22, 13, 13, 20, 35, 10, 14, 14, 20, 14, 24, 10, 30, 24,
+      16, 22, 13, 13, 20, 35, 24, 10, 14, 14, 20, 24, 10, 30, 24,
     ];
     anchos.forEach((w, i) => {
       ws.getColumn(i + 1).width = w;
@@ -652,8 +774,19 @@ export class NominaService {
     hasta?: string,
     choferId?: number | null,
   ): Promise<Buffer> {
-    const filas = await this.consultar(desde, hasta, choferId);
-    const html = htmlNomina(filas, rangoFechas(desde, hasta), this.logoDataUri());
+    const tasaReferencial = await this.tasaReferencial();
+    const filas = await this.consultarConTasa(
+      desde,
+      hasta,
+      choferId,
+      tasaReferencial,
+    );
+    const html = htmlNomina(
+      filas,
+      rangoFechas(desde, hasta),
+      this.logoDataUri(),
+      tasaReferencial,
+    );
     const browser = await lanzarChrome();
     try {
       const page = await browser.newPage();

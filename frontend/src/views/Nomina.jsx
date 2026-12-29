@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react'
 import { FiDownload, FiFileText, FiSearch } from 'react-icons/fi'
 import { api, fecha, money } from '../api/client.js'
+import { servicioAForm, servicioPayload } from '../api/servicios.js'
+import Modal from '../components/Modal.jsx'
+import ServicioEspecialForm from '../components/ServicioEspecialForm.jsx'
 import VistaPreviaPdf from '../components/VistaPreviaPdf.jsx'
+import CrearViaje from './CrearViaje.jsx'
 
 const vacioFiltros = { desde: '', hasta: '', choferId: '' }
 
@@ -18,13 +22,20 @@ const gasoilBsLts = (d) =>
 /** Resumen de nómina: una tabla por chofer en el intervalo consultado. */
 export default function Nomina() {
   const [choferes, setChoferes] = useState([])
+  const [titulosServicio, setTitulosServicio] = useState([])
+  const [vehiculos, setVehiculos] = useState([])
   const [filtros, setFiltros] = useState(vacioFiltros)
   const [filas, setFilas] = useState(null)
   const [pdfPrevia, setPdfPrevia] = useState('')
   const [error, setError] = useState('')
+  const [viajeEditando, setViajeEditando] = useState(null)
+  const [servicioEditando, setServicioEditando] = useState(null)
+  const [formServicio, setFormServicio] = useState(null)
 
   useEffect(() => {
     api.get('/choferes').then(setChoferes).catch(() => {})
+    api.get('/titulos-servicio').then(setTitulosServicio).catch(() => {})
+    api.get('/vehiculos').then(setVehiculos).catch(() => {})
   }, [])
 
   function cambiar(campo, valorCampo) {
@@ -39,6 +50,11 @@ export default function Nomina() {
     return p
   }
 
+  async function recargar() {
+    const datos = await api.get(`/nomina?${params().toString()}`)
+    setFilas(datos)
+  }
+
   async function consultar(e) {
     e.preventDefault()
     setError('')
@@ -47,8 +63,55 @@ export default function Nomina() {
       return
     }
     try {
-      const datos = await api.get(`/nomina?${params().toString()}`)
-      setFilas(datos)
+      await recargar()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function abrirDetalle(d) {
+    setError('')
+    try {
+      if (d.origen === 'SERVICIO ESPECIAL') {
+        const servicio = await api.get(`/servicios-especiales/${d.id}`)
+        setServicioEditando(servicio)
+        setFormServicio(servicioAForm(servicio))
+      } else {
+        const viaje = await api.get(`/viajes/${d.id}`)
+        setViajeEditando({
+          viaje,
+          personalizado: d.origen === 'PERSONALIZADO',
+        })
+      }
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  function cambiarFormServicio(campo, valorCampo) {
+    setFormServicio((f) => ({ ...f, [campo]: valorCampo }))
+  }
+
+  async function guardarServicio(e) {
+    e.preventDefault()
+    setError('')
+    try {
+      await api.put(
+        `/servicios-especiales/${servicioEditando.id}`,
+        servicioPayload(formServicio),
+      )
+      setServicioEditando(null)
+      setFormServicio(null)
+      await recargar()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function cerrarEdicionViaje() {
+    setViajeEditando(null)
+    try {
+      await recargar()
     } catch (err) {
       setError(err.message)
     }
@@ -200,11 +263,11 @@ export default function Nomina() {
                     <th>Fecha fin</th>
                     <th>Vehículo</th>
                     <th>Recorrido</th>
+                    <th>Gastos varios</th>
                     <th className="derecha">Litros</th>
                     <th className="derecha">Viáticos Bs</th>
                     <th className="derecha">Peajes Bs</th>
                     <th className="derecha">Gasoil Bs/Lts</th>
-                    <th className="derecha">Caleta Bs</th>
                     <th className="derecha">Pago chofer</th>
                     <th className="derecha">Tasa</th>
                     <th className="derecha">Total gastos sin pago chofer</th>
@@ -213,18 +276,22 @@ export default function Nomina() {
                 </thead>
                 <tbody>
                   {f.detalle.map((d) => (
-                    <tr key={`${d.origen}-${d.id}`}>
+                    <tr
+                      key={`${d.origen}-${d.id}`}
+                      title="Doble clic para editar"
+                      onDoubleClick={() => abrirDetalle(d)}
+                    >
                       <td>{d.origen}</td>
                       <td className="texto">{d.titulo || '—'}</td>
                       <td>{d.fechaInicio ? fecha(d.fechaInicio) : '-'}</td>
                       <td>{d.fechaFin ? fecha(d.fechaFin) : '-'}</td>
                       <td>{d.vehiculo}</td>
                       <td className="texto">{d.recorrido}</td>
+                      <td className="texto">{d.gastosVarios || ''}</td>
                       <td className="derecha">{valor(d.litros)}</td>
                       <td className="derecha">{valor(d.viaticosBs)}</td>
                       <td className="derecha">{valor(d.peajesBs)}</td>
                       <td className="derecha">{gasoilBsLts(d)}</td>
-                      <td className="derecha">{valor(d.caletaBs)}</td>
                       <td className="derecha">{dual(d.pagoChoferBs, d.pagoChoferUsd)}</td>
                       <td className="derecha">{valor(d.tasa)}</td>
                       <td className="derecha">{dual(d.totalGastosBs, d.totalGastosUsd)}</td>
@@ -267,12 +334,14 @@ export default function Nomina() {
                     <td className="derecha">{valor(f.gasoilUsd)}</td>
                     <td className="derecha">{valor(f.gasoilBs)}</td>
                   </tr>
-                  <tr>
-                    <td>CALETA</td>
-                    <td></td>
-                    <td className="derecha">{valor(f.caletaUsd)}</td>
-                    <td className="derecha">{valor(f.caletaBs)}</td>
-                  </tr>
+                  {(Number(f.gastosVariosBs) || Number(f.gastosVariosUsd)) > 0 && (
+                    <tr>
+                      <td>GASTOS VARIOS</td>
+                      <td></td>
+                      <td className="derecha">{valor(f.gastosVariosUsd)}</td>
+                      <td className="derecha">{valor(f.gastosVariosBs)}</td>
+                    </tr>
+                  )}
                   <tr className="nomina-total">
                     <td>TOTAL GASTOS</td>
                     <td></td>
@@ -301,6 +370,42 @@ export default function Nomina() {
             </div>
           </section>
         ))}
+
+      {viajeEditando && (
+        <CrearViaje
+          key={viajeEditando.viaje.id}
+          viaje={viajeEditando.viaje}
+          personalizado={viajeEditando.personalizado}
+          enModal
+          onGuardado={cerrarEdicionViaje}
+        />
+      )}
+
+      {servicioEditando && formServicio && (
+        <Modal
+          titulo="Editar servicio especial"
+          onClose={() => {
+            setServicioEditando(null)
+            setFormServicio(null)
+          }}
+          ancho="amplio"
+        >
+          <ServicioEspecialForm
+            form={formServicio}
+            cambiar={cambiarFormServicio}
+            titulos={titulosServicio}
+            vehiculos={vehiculos}
+            choferes={choferes}
+            onSubmit={guardarServicio}
+            etiqueta="Guardar cambios"
+            onCancelar={() => {
+              setServicioEditando(null)
+              setFormServicio(null)
+            }}
+          />
+          {error && <p className="error">{error}</p>}
+        </Modal>
+      )}
 
       {pdfPrevia && (
         <VistaPreviaPdf

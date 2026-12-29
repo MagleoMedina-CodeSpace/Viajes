@@ -93,6 +93,13 @@ export class ServicioEspecialController {
     return this.repo.buscar(id, desde, hasta).then((lista) => lista.map(servicioEspecialJson));
   }
 
+  @Get(':id')
+  async detalle(@Param('id', ParseIntPipe) id: number) {
+    const servicio = await this.repo.findById(id);
+    if (!servicio) throw new ApiException(404, 'Servicio especial no encontrado');
+    return servicioEspecialJson(servicio);
+  }
+
   @HttpCode(HttpStatus.OK)
   @Post()
   async crear(@Body() req: ServicioEspecialRequest) {
