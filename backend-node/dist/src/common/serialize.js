@@ -22,6 +22,7 @@ exports.ingresoJson = ingresoJson;
 exports.etiquetaJson = etiquetaJson;
 exports.inventarioCampoJson = inventarioCampoJson;
 exports.inventarioJson = inventarioJson;
+exports.nominaConceptoJson = nominaConceptoJson;
 exports.viajeJson = viajeJson;
 const dates_1 = require("./dates");
 const num = (value) => value == null ? undefined : Number(value);
@@ -280,6 +281,16 @@ function inventarioJson(i) {
             .slice()
             .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0) || a.id - b.id)
             .map(inventarioCampoJson),
+    };
+}
+function nominaConceptoJson(c) {
+    return {
+        id: c.id,
+        fecha: c.fecha == null ? undefined : (0, dates_1.toIsoDate)(c.fecha),
+        tipo: text(c.tipo),
+        chofer: c.chofer ? choferJson(c.chofer) : undefined,
+        descripcion: text(c.descripcion),
+        montoUsd: num(c.montoUsd),
     };
 }
 function viajeJson(v) {

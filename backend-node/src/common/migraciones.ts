@@ -199,6 +199,18 @@ const COLUMNAS: ColumnaNueva[] = [
       orden integer NOT NULL DEFAULT 0
     )`,
   },
+  {
+    tabla: 'nomina_conceptos',
+    columna: 'id',
+    ddl: `CREATE TABLE IF NOT EXISTS nomina_conceptos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      chofer_id bigint NULL REFERENCES choferes(id),
+      fecha integer NOT NULL,
+      tipo varchar(20) NOT NULL DEFAULT 'extra',
+      descripcion varchar(200) NOT NULL DEFAULT '',
+      monto_usd real NOT NULL DEFAULT 0
+    )`,
+  },
   // Ítems Sí/No nuevos del inventario, con su observación.
   ...CAMPOS_NUEVOS_INVENTARIO.flatMap((columna) => [
     {

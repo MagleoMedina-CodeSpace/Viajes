@@ -3,12 +3,18 @@ import * as ExcelJS from 'exceljs';
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { lanzarChrome } from '../common/chromium';
-import { round2, toIsoDate } from '../common/dates';
+import { dateOnlyToMillis, round2, toIsoDate } from '../common/dates';
 import { Viaje } from '../domain/viaje.entity';
 import { ServicioEspecial } from '../domain/servicio-especial.entity';
+import { NominaConcepto } from '../domain/nomina-concepto.entity';
+import { Chofer } from '../domain/chofer.entity';
 import { ViajeRepository } from '../repo/viaje.repository';
 import { ServicioEspecialRepository } from '../repo/servicio-especial.repository';
 import { TasaRepository } from '../repo/tasa.repository';
+import { NominaConceptoRepository } from '../repo/nomina-concepto.repository';
+import { ChoferRepository } from '../repo/chofer.repository';
+import { nominaConceptoJson } from '../common/serialize';
+import { ApiException, ApiValidationException } from '../web/api-exception';
 import {
   escapar,
   fechaCorta,
@@ -23,6 +29,8 @@ export interface FilaDetalleNomina {
   id: number;
   origen: OrigenNomina;
   titulo: string;
+  /** Grupo del resumen: empresa (normal) o título (personalizado/servicio). */
+  grupo: string;
   fechaInicio?: string;
   fechaFin?: string;
   vehiculo: string;
@@ -51,6 +59,13 @@ export interface FilaDetalleNomina {
   totalGastosViajesUsd: number;
 }
 
+/** Viajes de un chofer agrupados por empresa o título, con lo pagado al chofer. */
+export interface GrupoNomina {
+  grupo: string;
+  viajes: number;
+  montoUsd: number;
+}
+
 /** Resumen de nómina de un chofer dentro del intervalo consultado. */
 export interface FilaNomina {
   choferId: number | null;
@@ -58,6 +73,7 @@ export interface FilaNomina {
   vehiculos: string[];
   recorridos: string[];
   detalle: FilaDetalleNomina[];
+  grupos: GrupoNomina[];
   fechaInicio?: string;
   fechaFin?: string;
   viajes: number;
@@ -93,6 +109,16 @@ const nombreChofer = (c?: { id?: number; nombre?: string | null; apellido?: stri
   return nombre || (c?.id != null ? `Chofer #${c.id}` : 'SIN CHOFER');
 };
 
+/** El chofer «PRIVADO» (viajes particulares) no entra en la nómina. */
+const esChoferPrivado = (
+  c?: { nombre?: string | null; apellido?: string | null } | null,
+): boolean =>
+  [c?.nombre, c?.apellido]
+    .filter((x) => x && x.trim())
+    .join(' ')
+    .trim()
+    .toUpperCase() === 'PRIVADO';
+
 const etiquetaVehiculo = (v?: {
   tipo?: string | null;
   marca?: string | null;
@@ -108,10 +134,12 @@ const etiquetaVehiculo = (v?: {
   return marcaModelo || v?.placa?.trim() || 'SIN VEHÍCULO';
 };
 
-interface Acumulador extends Omit<FilaNomina, 'vehiculos' | 'recorridos' | 'detalle'> {
+interface Acumulador
+  extends Omit<FilaNomina, 'vehiculos' | 'recorridos' | 'detalle' | 'grupos'> {
   vehiculos: Set<string>;
   recorridos: Set<string>;
   detalle: FilaDetalleNomina[];
+  grupos: Map<string, GrupoNomina>;
 }
 
 const acumulador = (choferId: number | null, chofer: string): Acumulador => ({
@@ -120,6 +148,7 @@ const acumulador = (choferId: number | null, chofer: string): Acumulador => ({
   vehiculos: new Set<string>(),
   recorridos: new Set<string>(),
   detalle: [],
+  grupos: new Map<string, GrupoNomina>(),
   fechaInicio: undefined,
   fechaFin: undefined,
   viajes: 0,
@@ -154,6 +183,7 @@ const detalleNomina = (datos: {
   id: number;
   origen: OrigenNomina;
   titulo?: string | null;
+  grupo: string;
   fechaInicio?: string;
   fechaFin?: string;
   vehiculo: string;
@@ -203,6 +233,7 @@ const detalleNomina = (datos: {
     id: datos.id,
     origen: datos.origen,
     titulo: datos.titulo?.trim() ?? '',
+    grupo: datos.grupo,
     fechaInicio: datos.fechaInicio,
     fechaFin: datos.fechaFin,
     vehiculo: datos.vehiculo,
@@ -233,6 +264,10 @@ const detalleNomina = (datos: {
 const sumarDetalle = (g: Acumulador, d: FilaDetalleNomina) => {
   g.detalle.push(d);
   g.viajes += 1;
+  const grupo = g.grupos.get(d.grupo) ?? { grupo: d.grupo, viajes: 0, montoUsd: 0 };
+  grupo.viajes += 1;
+  grupo.montoUsd = round2(grupo.montoUsd + d.pagoChoferUsd);
+  g.grupos.set(d.grupo, grupo);
   agregarFechas(g, d.fechaInicio, d.fechaFin);
   g.vehiculos.add(d.vehiculo);
   g.recorridos.add(d.recorrido);
@@ -275,6 +310,7 @@ export function resumirNomina(
   };
 
   for (const v of viajes) {
+    if (esChoferPrivado(v.chofer)) continue;
     const g = obtener(v.chofer);
     const recorrido = v.recorrido?.trim() || v.tituloViaje?.nombre?.trim() || '—';
     sumarDetalle(
@@ -283,6 +319,10 @@ export function resumirNomina(
         id: v.id,
         origen: v.tituloViaje ? 'PERSONALIZADO' : 'NORMAL',
         titulo: v.tituloViaje?.nombre ?? '',
+        grupo:
+          v.tituloViaje?.nombre?.trim() ||
+          v.empresa?.nombre?.trim() ||
+          'SIN EMPRESA',
         fechaInicio: isoDe(v.fechaInicio),
         fechaFin: isoDe(v.fechaFin),
         vehiculo: etiquetaVehiculo(v.vehiculo),
@@ -308,6 +348,7 @@ export function resumirNomina(
   }
 
   for (const s of servicios) {
+    if (esChoferPrivado(s.chofer)) continue;
     const g = obtener(s.chofer);
     sumarDetalle(
       g,
@@ -315,6 +356,7 @@ export function resumirNomina(
         id: s.id,
         origen: 'SERVICIO ESPECIAL',
         titulo: s.tituloServicio?.nombre ?? '',
+        grupo: s.tituloServicio?.nombre?.trim() || 'SERVICIO ESPECIAL',
         fechaInicio: isoDe(s.fecha),
         fechaFin: isoDe(s.fecha),
         vehiculo: etiquetaVehiculo(s.vehiculo),
@@ -354,6 +396,9 @@ export function resumirNomina(
               a.origen.localeCompare(b.origen) ||
               a.id - b.id,
           ),
+        grupos: [...g.grupos.values()].sort((a, b) =>
+          a.grupo.localeCompare(b.grupo, 'es', { sensitivity: 'base' }),
+        ),
         fechaInicio: g.fechaInicio,
         fechaFin: g.fechaFin,
         viajes: g.viajes,
@@ -379,6 +424,246 @@ export function resumirNomina(
     .sort((a, b) =>
       a.chofer.localeCompare(b.chofer, 'es', { sensitivity: 'base' }),
     );
+}
+
+/** Fila del resumen de pagos por chofer (hoja tipo «Pagos personal»). */
+export interface FilaResumenNomina {
+  choferId: number | null;
+  chofer: string;
+  grupos: GrupoNomina[];
+  viajes: number;
+  montoUsd: number;
+  montoBs: number;
+  descuentoUsd: number;
+  descuentoBs: number;
+  aPagarUsd: number;
+  aPagarBs: number;
+}
+
+export interface ExtraResumenNomina {
+  id: number;
+  fecha?: string;
+  descripcion: string;
+  montoUsd: number;
+  montoBs: number;
+}
+
+export interface ResumenNomina {
+  tasa: number;
+  filas: FilaResumenNomina[];
+  extras: ExtraResumenNomina[];
+  conceptos: ReturnType<typeof nominaConceptoJson>[];
+  totalNominaUsd: number;
+  totalNominaBs: number;
+}
+
+/**
+ * Resumen de pagos: por chofer, viajes agrupados (empresa/título) con lo
+ * pagado al chofer en $, menos sus descuentos, más los gastos extras del
+ * intervalo. Los Bs usan la tasa referencial.
+ */
+export function resumenNomina(
+  filas: FilaNomina[],
+  conceptos: NominaConcepto[],
+  tasa: number,
+): ResumenNomina {
+  const aBs = (usd: number) => (tasa > 0 ? round2(usd * tasa) : 0);
+  const descuentos = new Map<number, number>();
+  const extras: ExtraResumenNomina[] = [];
+  for (const c of conceptos) {
+    const monto = round2(num(c.montoUsd));
+    if (c.tipo === 'descuento' && c.chofer?.id != null) {
+      descuentos.set(c.chofer.id, round2((descuentos.get(c.chofer.id) ?? 0) + monto));
+    } else if (c.tipo === 'extra') {
+      extras.push({
+        id: c.id,
+        fecha: c.fecha == null ? undefined : toIsoDate(c.fecha),
+        descripcion: c.descripcion?.trim() || 'EXTRA',
+        montoUsd: monto,
+        montoBs: aBs(monto),
+      });
+    }
+  }
+
+  const resumenFilas: FilaResumenNomina[] = filas.map((f) => {
+    const montoUsd = round2(f.grupos.reduce((s, g) => s + g.montoUsd, 0));
+    const descuentoUsd = f.choferId != null ? descuentos.get(f.choferId) ?? 0 : 0;
+    const aPagarUsd = round2(montoUsd - descuentoUsd);
+    return {
+      choferId: f.choferId,
+      chofer: f.chofer,
+      grupos: f.grupos,
+      viajes: f.viajes,
+      montoUsd,
+      montoBs: aBs(montoUsd),
+      descuentoUsd,
+      descuentoBs: aBs(descuentoUsd),
+      aPagarUsd,
+      aPagarBs: aBs(aPagarUsd),
+    };
+  });
+
+  const totalNominaUsd = round2(
+    resumenFilas.reduce((s, f) => s + f.aPagarUsd, 0) +
+      extras.reduce((s, e) => s + e.montoUsd, 0),
+  );
+
+  return {
+    tasa,
+    filas: resumenFilas,
+    extras,
+    conceptos: conceptos.map(nominaConceptoJson),
+    totalNominaUsd,
+    totalNominaBs: aBs(totalNominaUsd),
+  };
+}
+
+/** Celda numérica del resumen: vacía si es 0. */
+const importe = (valor: number): string => (valor ? formatearDinero(valor) : '-');
+
+/** Hoja de «Pagos personal»: resumen de nómina por chofer, extras y total. */
+export function htmlNominaResumen(
+  resumen: ResumenNomina,
+  rango: string,
+  logoUri = '',
+): string {
+  const filas = resumen.filas
+    .map(
+      (f, i) => `
+      <tr${i % 2 ? ' class="par"' : ''}>
+        <td class="chofer">${escapar(f.chofer)}</td>
+        <td>${f.grupos
+          .map((g) => `${g.viajes} VIAJES ${escapar(g.grupo.toUpperCase())}`)
+          .join('<br>')}</td>
+        <td class="num">${importe(f.montoUsd)}</td>
+        <td class="num">${importe(f.montoUsd)}</td>
+        <td class="num">${importe(f.montoBs)}</td>
+        <td class="num">${importe(f.descuentoUsd)}</td>
+        <td class="num">${importe(f.aPagarUsd)}</td>
+        <td class="num">${importe(f.aPagarBs)}</td>
+      </tr>`,
+    )
+    .join('');
+  const extras = resumen.extras
+    .map(
+      (e) => `
+      <tr class="extra">
+        <td class="chofer">${escapar(e.descripcion)}</td>
+        <td>${e.fecha ? fechaCorta(e.fecha) : ''}</td>
+        <td class="num">${importe(e.montoUsd)}</td>
+        <td class="num">${importe(e.montoUsd)}</td>
+        <td class="num">${importe(e.montoBs)}</td>
+        <td class="num">-</td>
+        <td class="num">${importe(e.montoUsd)}</td>
+        <td class="num">${importe(e.montoBs)}</td>
+      </tr>`,
+    )
+    .join('');
+  const totalDescUsd = round2(resumen.filas.reduce((s, f) => s + f.descuentoUsd, 0));
+
+  return `
+      <!DOCTYPE html>
+      <html lang="es">
+      <head>
+        <meta charset="utf-8" />
+        <style>
+          @page { size: letter portrait; margin: 10mm; }
+          * { box-sizing: border-box; }
+          body {
+            font-family: Arial, Helvetica, sans-serif;
+            color: #1f2937;
+            margin: 0;
+            padding: 0;
+            -webkit-print-color-adjust: exact;
+          }
+          .cab { text-align: center; margin-bottom: 10px; }
+          .logo { height: 52px; margin-bottom: 4px; }
+          h1 {
+            font-size: 14px; font-weight: 800; color: #26324a;
+            letter-spacing: 0.6px; margin: 0 0 3px; text-transform: uppercase;
+          }
+          .rango { font-size: 10px; color: #4b5563; margin: 0; }
+          .tasa { font-size: 9.5px; font-weight: 700; margin: 3px 0 0; }
+          table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+          th, td {
+            border: 1px solid #9aa7ba;
+            padding: 5px 6px;
+            font-size: 8.5px;
+            text-align: left;
+            vertical-align: top;
+            overflow-wrap: anywhere;
+          }
+          th {
+            background: #26324a; color: #ffffff;
+            font-size: 7.5px; text-transform: uppercase; text-align: center;
+          }
+          th.num, td.num { text-align: right; white-space: nowrap; }
+          td.chofer { font-weight: 700; text-transform: uppercase; }
+          tbody tr.par td { background: #f4f6fa; }
+          tr.extra td { font-style: italic; }
+          tr.total td {
+            background: #dde6f5; font-weight: 800; font-size: 9px;
+            border-top: 2px solid #26324a;
+          }
+          .vacio { text-align: center; color: #6b7280; font-style: italic; padding: 16px; }
+        </style>
+      </head>
+      <body>
+        <div class="cab">
+          ${logoUri ? `<img class="logo" src="${logoUri}" alt="Logo" />` : ''}
+          <h1>Pagos personal</h1>
+          <p class="rango">DEL ${escapar(rango)}</p>
+          <p class="tasa">TASA: ${
+            resumen.tasa > 0
+              ? `Bs ${formatearDinero(resumen.tasa)} / $`
+              : 'sin tasa registrada'
+          }</p>
+        </div>
+        <table>
+          <colgroup>
+            <col style="width: 14%" />
+            <col style="width: 26%" />
+            <col style="width: 9%" />
+            <col style="width: 9%" />
+            <col style="width: 12%" />
+            <col style="width: 9%" />
+            <col style="width: 9%" />
+            <col style="width: 12%" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Chofer</th>
+              <th>Viajes</th>
+              <th class="num">Dólar div.</th>
+              <th class="num">Monto $</th>
+              <th class="num">Monto Bs</th>
+              <th class="num">Descuento $</th>
+              <th class="num">A pagar $</th>
+              <th class="num">Total Bs</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${
+              filas ||
+              '<tr><td colspan="8" class="vacio">Sin viajes ni servicios en este intervalo.</td></tr>'
+            }
+            ${extras}
+          </tbody>
+          <tfoot>
+            <tr class="total">
+              <td colspan="2">Total nómina</td>
+              <td class="num">${importe(resumen.totalNominaUsd)}</td>
+              <td class="num">${importe(resumen.totalNominaUsd)}</td>
+              <td class="num">${importe(resumen.totalNominaBs)}</td>
+              <td class="num">${importe(totalDescUsd)}</td>
+              <td class="num">${importe(resumen.totalNominaUsd)}</td>
+              <td class="num">${importe(resumen.totalNominaBs)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </body>
+      </html>
+    `;
 }
 
 const celda = (valor: number): string =>
@@ -579,6 +864,8 @@ export class NominaService {
     private readonly viajes: ViajeRepository,
     private readonly servicios: ServicioEspecialRepository,
     private readonly tasaRepo: TasaRepository,
+    private readonly conceptos: NominaConceptoRepository,
+    private readonly choferes: ChoferRepository,
   ) {}
 
   private async tasaReferencial(): Promise<number> {
@@ -607,6 +894,79 @@ export class NominaService {
     choferId?: number | null,
   ): Promise<FilaNomina[]> {
     return this.consultarConTasa(desde, hasta, choferId);
+  }
+
+  /** Resumen de pagos del intervalo: viajes agrupados, descuentos y extras. */
+  async consultarResumen(
+    desde?: string,
+    hasta?: string,
+    choferId?: number | null,
+  ): Promise<ResumenNomina> {
+    const tasa = await this.tasaReferencial();
+    const [filas, conceptos] = await Promise.all([
+      this.consultarConTasa(desde, hasta, choferId, tasa),
+      this.conceptos.buscar(desde, hasta),
+    ]);
+    // Con filtro de chofer se muestran sus descuentos y todos los extras.
+    const visibles = choferId
+      ? conceptos.filter((c) => c.tipo === 'extra' || c.chofer?.id === choferId)
+      : conceptos;
+    return resumenNomina(filas, visibles, tasa);
+  }
+
+  /** Alta de un extra global o de un descuento de chofer (monto en $). */
+  async crearConcepto(datos: {
+    tipo?: string;
+    fecha?: string;
+    choferId?: number;
+    descripcion?: string;
+    montoUsd?: number;
+  }) {
+    const tipo =
+      datos.tipo === 'descuento' ? 'descuento' : datos.tipo === 'extra' ? 'extra' : '';
+    if (!tipo) {
+      throw new ApiValidationException({ tipo: 'Use "extra" o "descuento"' });
+    }
+    const fecha = String(datos.fecha ?? '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+      throw new ApiValidationException({
+        fecha: 'Formato de fecha inválido (AAAA-MM-DD)',
+      });
+    }
+    const descripcion = String(datos.descripcion ?? '').trim();
+    if (!descripcion) {
+      throw new ApiValidationException({ descripcion: 'La descripción es obligatoria' });
+    }
+    const monto = Number(datos.montoUsd);
+    if (!Number.isFinite(monto) || monto <= 0) {
+      throw new ApiValidationException({ montoUsd: 'El monto debe ser mayor que 0' });
+    }
+
+    let chofer: Chofer | null = null;
+    if (tipo === 'descuento') {
+      const id = Number(datos.choferId);
+      if (!Number.isFinite(id) || id <= 0) {
+        throw new ApiValidationException({ choferId: 'Seleccione un chofer' });
+      }
+      chofer = await this.choferes.findById(id);
+      if (!chofer) throw new ApiException(404, 'Chofer no encontrado');
+    }
+
+    const concepto = new NominaConcepto();
+    concepto.chofer = chofer;
+    concepto.fecha = new Date(dateOnlyToMillis(fecha));
+    concepto.tipo = tipo;
+    concepto.descripcion = descripcion;
+    concepto.montoUsd = round2(monto);
+    const guardado = await this.conceptos.save(concepto);
+    return nominaConceptoJson(guardado);
+  }
+
+  async eliminarConcepto(id: number): Promise<void> {
+    if (!(await this.conceptos.existsById(id))) {
+      throw new ApiException(404, 'Concepto no encontrado');
+    }
+    await this.conceptos.deleteById(id);
   }
 
   /** Excel de nómina: por chofer, detalle de viajes y luego el resumen. */
@@ -796,6 +1156,25 @@ export class NominaService {
       this.logoDataUri(),
       tasaReferencial,
     );
+    return this.renderPdf(html);
+  }
+
+  /** PDF del resumen de pagos (agrupado por chofer + extras + total). */
+  async crearPdfResumen(
+    desde?: string,
+    hasta?: string,
+    choferId?: number | null,
+  ): Promise<Buffer> {
+    const resumen = await this.consultarResumen(desde, hasta, choferId);
+    const html = htmlNominaResumen(
+      resumen,
+      rangoFechas(desde, hasta),
+      this.logoDataUri(),
+    );
+    return this.renderPdf(html);
+  }
+
+  private async renderPdf(html: string): Promise<Buffer> {
     const browser = await lanzarChrome();
     try {
       const page = await browser.newPage();

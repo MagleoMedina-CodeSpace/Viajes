@@ -1,4 +1,15 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseIntPipe,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { NominaService } from '../service/nomina.service';
 import { ApiValidationException } from './api-exception';
 
@@ -18,6 +29,14 @@ function validarFechas(desde?: string, hasta?: string) {
   }
 }
 
+interface ConceptoNominaRequest {
+  tipo?: string;
+  fecha?: string;
+  choferId?: number;
+  descripcion?: string;
+  montoUsd?: number;
+}
+
 @Controller('api/nomina')
 export class NominaController {
   constructor(private readonly nomina: NominaService) {}
@@ -35,5 +54,33 @@ export class NominaController {
       hasta,
       id != null && Number.isFinite(id) && id > 0 ? id : null,
     );
+  }
+
+  /** Resumen de pagos: viajes agrupados por chofer, descuentos y extras. */
+  @Get('resumen')
+  resumen(
+    @Query('desde') desde?: string,
+    @Query('hasta') hasta?: string,
+    @Query('choferId') choferId?: string,
+  ) {
+    validarFechas(desde, hasta);
+    const id = choferId ? Number(choferId) : null;
+    return this.nomina.consultarResumen(
+      desde,
+      hasta,
+      id != null && Number.isFinite(id) && id > 0 ? id : null,
+    );
+  }
+
+  /** Alta de un gasto extra (global) o de un descuento de chofer. */
+  @HttpCode(HttpStatus.OK)
+  @Post('conceptos')
+  crearConcepto(@Body() req: ConceptoNominaRequest) {
+    return this.nomina.crearConcepto(req ?? {});
+  }
+
+  @Delete('conceptos/:id')
+  async eliminarConcepto(@Param('id', ParseIntPipe) id: number) {
+    await this.nomina.eliminarConcepto(id);
   }
 }

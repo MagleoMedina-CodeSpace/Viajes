@@ -35,6 +35,7 @@ const servicio_especial_entity_1 = require("./domain/servicio-especial.entity");
 const inventario_entity_1 = require("./domain/inventario.entity");
 const inventario_campo_entity_1 = require("./domain/inventario-campo.entity");
 const etiqueta_mantenimiento_entity_1 = require("./domain/etiqueta-mantenimiento.entity");
+const nomina_concepto_entity_1 = require("./domain/nomina-concepto.entity");
 const vehiculo_entity_1 = require("./domain/vehiculo.entity");
 const viaje_entity_1 = require("./domain/viaje.entity");
 const servicio_entity_1 = require("./domain/servicio.entity");
@@ -58,6 +59,7 @@ const titulo_servicio_repository_1 = require("./repo/titulo-servicio.repository"
 const servicio_especial_repository_1 = require("./repo/servicio-especial.repository");
 const inventario_repository_1 = require("./repo/inventario.repository");
 const etiqueta_mantenimiento_repository_1 = require("./repo/etiqueta-mantenimiento.repository");
+const nomina_concepto_repository_1 = require("./repo/nomina-concepto.repository");
 const vehiculo_repository_1 = require("./repo/vehiculo.repository");
 const viaje_repository_1 = require("./repo/viaje.repository");
 const tasa_service_1 = require("./service/tasa.service");
@@ -131,6 +133,7 @@ const ENTIDADES = [
     inventario_entity_1.Inventario,
     inventario_campo_entity_1.InventarioCampo,
     etiqueta_mantenimiento_entity_1.EtiquetaMantenimiento,
+    nomina_concepto_entity_1.NominaConcepto,
     vehiculo_entity_1.Vehiculo,
     viaje_entity_1.Viaje,
 ];
@@ -207,6 +210,7 @@ exports.AppModule = AppModule = __decorate([
             inventario_repository_1.InventarioRepository,
             inventario_pdf_service_1.InventarioPdfService,
             etiqueta_mantenimiento_repository_1.EtiquetaMantenimientoRepository,
+            nomina_concepto_repository_1.NominaConceptoRepository,
             etiqueta_pdf_service_1.EtiquetaPdfService,
             vehiculo_repository_1.VehiculoRepository,
             viaje_repository_1.ViajeRepository,

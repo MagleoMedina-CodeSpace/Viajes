@@ -44,6 +44,8 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.NominaService = void 0;
 exports.resumirNomina = resumirNomina;
+exports.resumenNomina = resumenNomina;
+exports.htmlNominaResumen = htmlNominaResumen;
 exports.htmlNomina = htmlNomina;
 const common_1 = require("@nestjs/common");
 const ExcelJS = __importStar(require("exceljs"));
@@ -51,9 +53,14 @@ const fs_1 = require("fs");
 const path_1 = require("path");
 const chromium_1 = require("../common/chromium");
 const dates_1 = require("../common/dates");
+const nomina_concepto_entity_1 = require("../domain/nomina-concepto.entity");
 const viaje_repository_1 = require("../repo/viaje.repository");
 const servicio_especial_repository_1 = require("../repo/servicio-especial.repository");
 const tasa_repository_1 = require("../repo/tasa.repository");
+const nomina_concepto_repository_1 = require("../repo/nomina-concepto.repository");
+const chofer_repository_1 = require("../repo/chofer.repository");
+const serialize_1 = require("../common/serialize");
+const api_exception_1 = require("../web/api-exception");
 const gastos_seccion_builder_1 = require("./gastos-seccion.builder");
 const num = (v) => Number(v) || 0;
 const isoDe = (v) => {
@@ -67,6 +74,11 @@ const nombreChofer = (c) => {
     const nombre = [c?.nombre, c?.apellido].filter((x) => x && x.trim()).join(' ').trim();
     return nombre || (c?.id != null ? `Chofer #${c.id}` : 'SIN CHOFER');
 };
+const esChoferPrivado = (c) => [c?.nombre, c?.apellido]
+    .filter((x) => x && x.trim())
+    .join(' ')
+    .trim()
+    .toUpperCase() === 'PRIVADO';
 const etiquetaVehiculo = (v) => {
     const tipo = v?.tipo?.trim();
     if (tipo)
@@ -83,6 +95,7 @@ const acumulador = (choferId, chofer) => ({
     vehiculos: new Set(),
     recorridos: new Set(),
     detalle: [],
+    grupos: new Map(),
     fechaInicio: undefined,
     fechaFin: undefined,
     viajes: 0,
@@ -142,6 +155,7 @@ const detalleNomina = (datos) => {
         id: datos.id,
         origen: datos.origen,
         titulo: datos.titulo?.trim() ?? '',
+        grupo: datos.grupo,
         fechaInicio: datos.fechaInicio,
         fechaFin: datos.fechaFin,
         vehiculo: datos.vehiculo,
@@ -171,6 +185,10 @@ const detalleNomina = (datos) => {
 const sumarDetalle = (g, d) => {
     g.detalle.push(d);
     g.viajes += 1;
+    const grupo = g.grupos.get(d.grupo) ?? { grupo: d.grupo, viajes: 0, montoUsd: 0 };
+    grupo.viajes += 1;
+    grupo.montoUsd = (0, dates_1.round2)(grupo.montoUsd + d.pagoChoferUsd);
+    g.grupos.set(d.grupo, grupo);
     agregarFechas(g, d.fechaInicio, d.fechaFin);
     g.vehiculos.add(d.vehiculo);
     g.recorridos.add(d.recorrido);
@@ -201,12 +219,17 @@ function resumirNomina(viajes, servicios, tasaReferencial = 0) {
         return g;
     };
     for (const v of viajes) {
+        if (esChoferPrivado(v.chofer))
+            continue;
         const g = obtener(v.chofer);
         const recorrido = v.recorrido?.trim() || v.tituloViaje?.nombre?.trim() || '—';
         sumarDetalle(g, detalleNomina({
             id: v.id,
             origen: v.tituloViaje ? 'PERSONALIZADO' : 'NORMAL',
             titulo: v.tituloViaje?.nombre ?? '',
+            grupo: v.tituloViaje?.nombre?.trim() ||
+                v.empresa?.nombre?.trim() ||
+                'SIN EMPRESA',
             fechaInicio: isoDe(v.fechaInicio),
             fechaFin: isoDe(v.fechaFin),
             vehiculo: etiquetaVehiculo(v.vehiculo),
@@ -230,11 +253,14 @@ function resumirNomina(viajes, servicios, tasaReferencial = 0) {
         }));
     }
     for (const s of servicios) {
+        if (esChoferPrivado(s.chofer))
+            continue;
         const g = obtener(s.chofer);
         sumarDetalle(g, detalleNomina({
             id: s.id,
             origen: 'SERVICIO ESPECIAL',
             titulo: s.tituloServicio?.nombre ?? '',
+            grupo: s.tituloServicio?.nombre?.trim() || 'SERVICIO ESPECIAL',
             fechaInicio: isoDe(s.fecha),
             fechaFin: isoDe(s.fecha),
             vehiculo: etiquetaVehiculo(s.vehiculo),
@@ -265,6 +291,7 @@ function resumirNomina(viajes, servicios, tasaReferencial = 0) {
                 .sort((a, b) => String(a.fechaInicio ?? '').localeCompare(String(b.fechaInicio ?? '')) ||
                 a.origen.localeCompare(b.origen) ||
                 a.id - b.id),
+            grupos: [...g.grupos.values()].sort((a, b) => a.grupo.localeCompare(b.grupo, 'es', { sensitivity: 'base' })),
             fechaInicio: g.fechaInicio,
             fechaFin: g.fechaFin,
             viajes: g.viajes,
@@ -288,6 +315,184 @@ function resumirNomina(viajes, servicios, tasaReferencial = 0) {
         };
     })
         .sort((a, b) => a.chofer.localeCompare(b.chofer, 'es', { sensitivity: 'base' }));
+}
+function resumenNomina(filas, conceptos, tasa) {
+    const aBs = (usd) => (tasa > 0 ? (0, dates_1.round2)(usd * tasa) : 0);
+    const descuentos = new Map();
+    const extras = [];
+    for (const c of conceptos) {
+        const monto = (0, dates_1.round2)(num(c.montoUsd));
+        if (c.tipo === 'descuento' && c.chofer?.id != null) {
+            descuentos.set(c.chofer.id, (0, dates_1.round2)((descuentos.get(c.chofer.id) ?? 0) + monto));
+        }
+        else if (c.tipo === 'extra') {
+            extras.push({
+                id: c.id,
+                fecha: c.fecha == null ? undefined : (0, dates_1.toIsoDate)(c.fecha),
+                descripcion: c.descripcion?.trim() || 'EXTRA',
+                montoUsd: monto,
+                montoBs: aBs(monto),
+            });
+        }
+    }
+    const resumenFilas = filas.map((f) => {
+        const montoUsd = (0, dates_1.round2)(f.grupos.reduce((s, g) => s + g.montoUsd, 0));
+        const descuentoUsd = f.choferId != null ? descuentos.get(f.choferId) ?? 0 : 0;
+        const aPagarUsd = (0, dates_1.round2)(montoUsd - descuentoUsd);
+        return {
+            choferId: f.choferId,
+            chofer: f.chofer,
+            grupos: f.grupos,
+            viajes: f.viajes,
+            montoUsd,
+            montoBs: aBs(montoUsd),
+            descuentoUsd,
+            descuentoBs: aBs(descuentoUsd),
+            aPagarUsd,
+            aPagarBs: aBs(aPagarUsd),
+        };
+    });
+    const totalNominaUsd = (0, dates_1.round2)(resumenFilas.reduce((s, f) => s + f.aPagarUsd, 0) +
+        extras.reduce((s, e) => s + e.montoUsd, 0));
+    return {
+        tasa,
+        filas: resumenFilas,
+        extras,
+        conceptos: conceptos.map(serialize_1.nominaConceptoJson),
+        totalNominaUsd,
+        totalNominaBs: aBs(totalNominaUsd),
+    };
+}
+const importe = (valor) => (valor ? (0, gastos_seccion_builder_1.formatearDinero)(valor) : '-');
+function htmlNominaResumen(resumen, rango, logoUri = '') {
+    const filas = resumen.filas
+        .map((f, i) => `
+      <tr${i % 2 ? ' class="par"' : ''}>
+        <td class="chofer">${(0, gastos_seccion_builder_1.escapar)(f.chofer)}</td>
+        <td>${f.grupos
+        .map((g) => `${g.viajes} VIAJES ${(0, gastos_seccion_builder_1.escapar)(g.grupo.toUpperCase())}`)
+        .join('<br>')}</td>
+        <td class="num">${importe(f.montoUsd)}</td>
+        <td class="num">${importe(f.montoUsd)}</td>
+        <td class="num">${importe(f.montoBs)}</td>
+        <td class="num">${importe(f.descuentoUsd)}</td>
+        <td class="num">${importe(f.aPagarUsd)}</td>
+        <td class="num">${importe(f.aPagarBs)}</td>
+      </tr>`)
+        .join('');
+    const extras = resumen.extras
+        .map((e) => `
+      <tr class="extra">
+        <td class="chofer">${(0, gastos_seccion_builder_1.escapar)(e.descripcion)}</td>
+        <td>${e.fecha ? (0, gastos_seccion_builder_1.fechaCorta)(e.fecha) : ''}</td>
+        <td class="num">${importe(e.montoUsd)}</td>
+        <td class="num">${importe(e.montoUsd)}</td>
+        <td class="num">${importe(e.montoBs)}</td>
+        <td class="num">-</td>
+        <td class="num">${importe(e.montoUsd)}</td>
+        <td class="num">${importe(e.montoBs)}</td>
+      </tr>`)
+        .join('');
+    const totalDescUsd = (0, dates_1.round2)(resumen.filas.reduce((s, f) => s + f.descuentoUsd, 0));
+    return `
+      <!DOCTYPE html>
+      <html lang="es">
+      <head>
+        <meta charset="utf-8" />
+        <style>
+          @page { size: letter portrait; margin: 10mm; }
+          * { box-sizing: border-box; }
+          body {
+            font-family: Arial, Helvetica, sans-serif;
+            color: #1f2937;
+            margin: 0;
+            padding: 0;
+            -webkit-print-color-adjust: exact;
+          }
+          .cab { text-align: center; margin-bottom: 10px; }
+          .logo { height: 52px; margin-bottom: 4px; }
+          h1 {
+            font-size: 14px; font-weight: 800; color: #26324a;
+            letter-spacing: 0.6px; margin: 0 0 3px; text-transform: uppercase;
+          }
+          .rango { font-size: 10px; color: #4b5563; margin: 0; }
+          .tasa { font-size: 9.5px; font-weight: 700; margin: 3px 0 0; }
+          table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+          th, td {
+            border: 1px solid #9aa7ba;
+            padding: 5px 6px;
+            font-size: 8.5px;
+            text-align: left;
+            vertical-align: top;
+            overflow-wrap: anywhere;
+          }
+          th {
+            background: #26324a; color: #ffffff;
+            font-size: 7.5px; text-transform: uppercase; text-align: center;
+          }
+          th.num, td.num { text-align: right; white-space: nowrap; }
+          td.chofer { font-weight: 700; text-transform: uppercase; }
+          tbody tr.par td { background: #f4f6fa; }
+          tr.extra td { font-style: italic; }
+          tr.total td {
+            background: #dde6f5; font-weight: 800; font-size: 9px;
+            border-top: 2px solid #26324a;
+          }
+          .vacio { text-align: center; color: #6b7280; font-style: italic; padding: 16px; }
+        </style>
+      </head>
+      <body>
+        <div class="cab">
+          ${logoUri ? `<img class="logo" src="${logoUri}" alt="Logo" />` : ''}
+          <h1>Pagos personal</h1>
+          <p class="rango">DEL ${(0, gastos_seccion_builder_1.escapar)(rango)}</p>
+          <p class="tasa">TASA: ${resumen.tasa > 0
+        ? `Bs ${(0, gastos_seccion_builder_1.formatearDinero)(resumen.tasa)} / $`
+        : 'sin tasa registrada'}</p>
+        </div>
+        <table>
+          <colgroup>
+            <col style="width: 14%" />
+            <col style="width: 26%" />
+            <col style="width: 9%" />
+            <col style="width: 9%" />
+            <col style="width: 12%" />
+            <col style="width: 9%" />
+            <col style="width: 9%" />
+            <col style="width: 12%" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Chofer</th>
+              <th>Viajes</th>
+              <th class="num">Dólar div.</th>
+              <th class="num">Monto $</th>
+              <th class="num">Monto Bs</th>
+              <th class="num">Descuento $</th>
+              <th class="num">A pagar $</th>
+              <th class="num">Total Bs</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filas ||
+        '<tr><td colspan="8" class="vacio">Sin viajes ni servicios en este intervalo.</td></tr>'}
+            ${extras}
+          </tbody>
+          <tfoot>
+            <tr class="total">
+              <td colspan="2">Total nómina</td>
+              <td class="num">${importe(resumen.totalNominaUsd)}</td>
+              <td class="num">${importe(resumen.totalNominaUsd)}</td>
+              <td class="num">${importe(resumen.totalNominaBs)}</td>
+              <td class="num">${importe(totalDescUsd)}</td>
+              <td class="num">${importe(resumen.totalNominaUsd)}</td>
+              <td class="num">${importe(resumen.totalNominaBs)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </body>
+      </html>
+    `;
 }
 const celda = (valor) => valor ? (0, gastos_seccion_builder_1.formatearDinero)(valor) : '-';
 const fecha = (valor) => (valor ? (0, gastos_seccion_builder_1.fechaCorta)(valor) : '-');
@@ -465,10 +670,14 @@ let NominaService = class NominaService {
     viajes;
     servicios;
     tasaRepo;
-    constructor(viajes, servicios, tasaRepo) {
+    conceptos;
+    choferes;
+    constructor(viajes, servicios, tasaRepo, conceptos, choferes) {
         this.viajes = viajes;
         this.servicios = servicios;
         this.tasaRepo = tasaRepo;
+        this.conceptos = conceptos;
+        this.choferes = choferes;
     }
     async tasaReferencial() {
         const tasa = await this.tasaRepo.findTopByOrderByIdDesc();
@@ -485,6 +694,61 @@ let NominaService = class NominaService {
     }
     async consultar(desde, hasta, choferId) {
         return this.consultarConTasa(desde, hasta, choferId);
+    }
+    async consultarResumen(desde, hasta, choferId) {
+        const tasa = await this.tasaReferencial();
+        const [filas, conceptos] = await Promise.all([
+            this.consultarConTasa(desde, hasta, choferId, tasa),
+            this.conceptos.buscar(desde, hasta),
+        ]);
+        const visibles = choferId
+            ? conceptos.filter((c) => c.tipo === 'extra' || c.chofer?.id === choferId)
+            : conceptos;
+        return resumenNomina(filas, visibles, tasa);
+    }
+    async crearConcepto(datos) {
+        const tipo = datos.tipo === 'descuento' ? 'descuento' : datos.tipo === 'extra' ? 'extra' : '';
+        if (!tipo) {
+            throw new api_exception_1.ApiValidationException({ tipo: 'Use "extra" o "descuento"' });
+        }
+        const fecha = String(datos.fecha ?? '');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+            throw new api_exception_1.ApiValidationException({
+                fecha: 'Formato de fecha inválido (AAAA-MM-DD)',
+            });
+        }
+        const descripcion = String(datos.descripcion ?? '').trim();
+        if (!descripcion) {
+            throw new api_exception_1.ApiValidationException({ descripcion: 'La descripción es obligatoria' });
+        }
+        const monto = Number(datos.montoUsd);
+        if (!Number.isFinite(monto) || monto <= 0) {
+            throw new api_exception_1.ApiValidationException({ montoUsd: 'El monto debe ser mayor que 0' });
+        }
+        let chofer = null;
+        if (tipo === 'descuento') {
+            const id = Number(datos.choferId);
+            if (!Number.isFinite(id) || id <= 0) {
+                throw new api_exception_1.ApiValidationException({ choferId: 'Seleccione un chofer' });
+            }
+            chofer = await this.choferes.findById(id);
+            if (!chofer)
+                throw new api_exception_1.ApiException(404, 'Chofer no encontrado');
+        }
+        const concepto = new nomina_concepto_entity_1.NominaConcepto();
+        concepto.chofer = chofer;
+        concepto.fecha = new Date((0, dates_1.dateOnlyToMillis)(fecha));
+        concepto.tipo = tipo;
+        concepto.descripcion = descripcion;
+        concepto.montoUsd = (0, dates_1.round2)(monto);
+        const guardado = await this.conceptos.save(concepto);
+        return (0, serialize_1.nominaConceptoJson)(guardado);
+    }
+    async eliminarConcepto(id) {
+        if (!(await this.conceptos.existsById(id))) {
+            throw new api_exception_1.ApiException(404, 'Concepto no encontrado');
+        }
+        await this.conceptos.deleteById(id);
     }
     async crearXlsx(desde, hasta, choferId) {
         const filas = await this.consultar(desde, hasta, choferId);
@@ -636,6 +900,14 @@ let NominaService = class NominaService {
         const tasaReferencial = await this.tasaReferencial();
         const filas = await this.consultarConTasa(desde, hasta, choferId, tasaReferencial);
         const html = htmlNomina(filas, (0, gastos_seccion_builder_1.rangoFechas)(desde, hasta), this.logoDataUri(), tasaReferencial);
+        return this.renderPdf(html);
+    }
+    async crearPdfResumen(desde, hasta, choferId) {
+        const resumen = await this.consultarResumen(desde, hasta, choferId);
+        const html = htmlNominaResumen(resumen, (0, gastos_seccion_builder_1.rangoFechas)(desde, hasta), this.logoDataUri());
+        return this.renderPdf(html);
+    }
+    async renderPdf(html) {
         const browser = await (0, chromium_1.lanzarChrome)();
         try {
             const page = await browser.newPage();
@@ -663,6 +935,8 @@ exports.NominaService = NominaService = __decorate([
     (0, common_1.Injectable)(),
     __metadata("design:paramtypes", [viaje_repository_1.ViajeRepository,
         servicio_especial_repository_1.ServicioEspecialRepository,
-        tasa_repository_1.TasaRepository])
+        tasa_repository_1.TasaRepository,
+        nomina_concepto_repository_1.NominaConceptoRepository,
+        chofer_repository_1.ChoferRepository])
 ], NominaService);
 //# sourceMappingURL=nomina.service.js.map

@@ -77,6 +77,7 @@ export class ViajeRepository {
       .createQueryBuilder('v')
       .leftJoinAndSelect('v.chofer', 'chofer')
       .leftJoinAndSelect('v.vehiculo', 'vehiculo')
+      .leftJoinAndSelect('v.empresa', 'empresa')
       .leftJoinAndSelect('v.tituloViaje', 'tituloViaje')
       .leftJoinAndSelect('v.gastos', 'gastos')
       .orderBy('v.fechaInicio', 'ASC')

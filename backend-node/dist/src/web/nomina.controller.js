@@ -40,6 +40,17 @@ let NominaController = class NominaController {
         const id = choferId ? Number(choferId) : null;
         return this.nomina.consultar(desde, hasta, id != null && Number.isFinite(id) && id > 0 ? id : null);
     }
+    resumen(desde, hasta, choferId) {
+        validarFechas(desde, hasta);
+        const id = choferId ? Number(choferId) : null;
+        return this.nomina.consultarResumen(desde, hasta, id != null && Number.isFinite(id) && id > 0 ? id : null);
+    }
+    crearConcepto(req) {
+        return this.nomina.crearConcepto(req ?? {});
+    }
+    async eliminarConcepto(id) {
+        await this.nomina.eliminarConcepto(id);
+    }
 };
 exports.NominaController = NominaController;
 __decorate([
@@ -51,6 +62,30 @@ __decorate([
     __metadata("design:paramtypes", [String, String, String]),
     __metadata("design:returntype", void 0)
 ], NominaController.prototype, "consultar", null);
+__decorate([
+    (0, common_1.Get)('resumen'),
+    __param(0, (0, common_1.Query)('desde')),
+    __param(1, (0, common_1.Query)('hasta')),
+    __param(2, (0, common_1.Query)('choferId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String, String]),
+    __metadata("design:returntype", void 0)
+], NominaController.prototype, "resumen", null);
+__decorate([
+    (0, common_1.HttpCode)(common_1.HttpStatus.OK),
+    (0, common_1.Post)('conceptos'),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", void 0)
+], NominaController.prototype, "crearConcepto", null);
+__decorate([
+    (0, common_1.Delete)('conceptos/:id'),
+    __param(0, (0, common_1.Param)('id', common_1.ParseIntPipe)),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number]),
+    __metadata("design:returntype", Promise)
+], NominaController.prototype, "eliminarConcepto", null);
 exports.NominaController = NominaController = __decorate([
     (0, common_1.Controller)('api/nomina'),
     __metadata("design:paramtypes", [nomina_service_1.NominaService])

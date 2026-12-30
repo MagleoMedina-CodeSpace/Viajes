@@ -26,6 +26,7 @@ import { ServicioEspecial } from './domain/servicio-especial.entity';
 import { Inventario } from './domain/inventario.entity';
 import { InventarioCampo } from './domain/inventario-campo.entity';
 import { EtiquetaMantenimiento } from './domain/etiqueta-mantenimiento.entity';
+import { NominaConcepto } from './domain/nomina-concepto.entity';
 import { Vehiculo } from './domain/vehiculo.entity';
 import { Viaje } from './domain/viaje.entity';
 import { Servicio } from './domain/servicio.entity';
@@ -49,6 +50,7 @@ import { TituloServicioRepository } from './repo/titulo-servicio.repository';
 import { ServicioEspecialRepository } from './repo/servicio-especial.repository';
 import { InventarioRepository } from './repo/inventario.repository';
 import { EtiquetaMantenimientoRepository } from './repo/etiqueta-mantenimiento.repository';
+import { NominaConceptoRepository } from './repo/nomina-concepto.repository';
 import { VehiculoRepository } from './repo/vehiculo.repository';
 import { ViajeRepository } from './repo/viaje.repository';
 import { TasaService } from './service/tasa.service';
@@ -123,6 +125,7 @@ const ENTIDADES = [
   Inventario,
   InventarioCampo,
   EtiquetaMantenimiento,
+  NominaConcepto,
   Vehiculo,
   Viaje,
 ];
@@ -199,6 +202,7 @@ const ENTIDADES = [
     InventarioRepository,
     InventarioPdfService,
     EtiquetaMantenimientoRepository,
+    NominaConceptoRepository,
     EtiquetaPdfService,
     VehiculoRepository,
     ViajeRepository,

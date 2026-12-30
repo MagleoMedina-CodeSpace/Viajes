@@ -52,6 +52,7 @@ const ORDEN_TABLAS = [
   'abonos',
   'servicios',
   'gastos_servicio',
+  'nomina_conceptos',
 ];
 
 const citar = (nombre) => `"${String(nombre).replace(/"/g, '""')}"`;

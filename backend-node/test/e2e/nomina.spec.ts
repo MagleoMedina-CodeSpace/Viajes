@@ -580,4 +580,170 @@ describe('Nómina por chofer', () => {
     await request(server()).get('/api/viajes/999999').expect(404);
     await request(server()).get('/api/servicios-especiales/999999').expect(404);
   });
+
+  it('resume los viajes del chofer agrupados por empresa o título', async () => {
+    const empresas = await request(server()).get('/api/empresas').expect(200);
+    const nombreEmpresa = empresas.body.find((e: any) => e.id === 1)?.nombre;
+
+    const r = await request(server())
+      .get('/api/nomina/resumen?desde=2099-05-01&hasta=2099-05-31')
+      .expect(200);
+    expect(r.body.tasa).toBe(500);
+
+    const uno = r.body.filas.find((f: any) => f.choferId === chofer1);
+    expect(uno.grupos).toHaveLength(3);
+    expect(uno.grupos).toEqual(
+      expect.arrayContaining([
+        { grupo: nombreEmpresa, viajes: 1, montoUsd: 40 },
+        { grupo: 'Nómina personalizada', viajes: 1, montoUsd: 30 },
+        { grupo: 'Servicio nómina', viajes: 1, montoUsd: 70 },
+      ]),
+    );
+    expect(uno.viajes).toBe(3);
+    expect(uno.montoUsd).toBe(140);
+    expect(uno.montoBs).toBe(70000);
+    expect(uno.descuentoUsd).toBe(0);
+    expect(uno.aPagarUsd).toBe(140);
+    expect(uno.aPagarBs).toBe(70000);
+
+    const dos = r.body.filas.find((f: any) => f.choferId === chofer2);
+    expect(dos.grupos).toEqual([{ grupo: 'Servicio nómina', viajes: 1, montoUsd: 100 }]);
+    expect(r.body.totalNominaUsd).toBe(240);
+    expect(r.body.totalNominaBs).toBe(120000);
+  });
+
+  it('suma gastos extras, aplica descuentos y genera el PDF del resumen', async () => {
+    const extra = await request(server())
+      .post('/api/nomina/conceptos')
+      .send({
+        tipo: 'extra',
+        fecha: '2099-05-25',
+        descripcion: 'PAGO SEMANA YAIRA',
+        montoUsd: 100,
+      })
+      .expect(200);
+    expect(extra.body.descripcion).toBe('PAGO SEMANA YAIRA');
+    expect(extra.body.chofer).toBeUndefined();
+
+    const descuento = await request(server())
+      .post('/api/nomina/conceptos')
+      .send({
+        tipo: 'descuento',
+        fecha: '2099-05-26',
+        choferId: chofer1,
+        descripcion: 'Adelanto',
+        montoUsd: 20,
+      })
+      .expect(200);
+    expect(descuento.body.chofer.id).toBe(chofer1);
+
+    const r = await request(server())
+      .get('/api/nomina/resumen?desde=2099-05-01&hasta=2099-05-31')
+      .expect(200);
+    const uno = r.body.filas.find((f: any) => f.choferId === chofer1);
+    expect(uno.descuentoUsd).toBe(20);
+    expect(uno.descuentoBs).toBe(10000);
+    expect(uno.aPagarUsd).toBe(120);
+    expect(uno.aPagarBs).toBe(60000);
+    expect(r.body.extras).toHaveLength(1);
+    expect(r.body.extras[0]).toMatchObject({
+      descripcion: 'PAGO SEMANA YAIRA',
+      montoUsd: 100,
+      montoBs: 50000,
+    });
+    // 120 (chofer1) + 100 (chofer2) + 100 (extra) = 320 $.
+    expect(r.body.totalNominaUsd).toBe(320);
+    expect(r.body.totalNominaBs).toBe(160000);
+
+    // Un extra fuera del rango no suma.
+    const fuera = await request(server())
+      .get('/api/nomina/resumen?desde=2099-06-01&hasta=2099-06-30')
+      .expect(200);
+    expect(fuera.body.extras).toHaveLength(0);
+    expect(fuera.body.totalNominaUsd).toBe(0);
+
+    const pdf = await descargar(
+      app,
+      '/api/export/nomina/resumen?desde=2099-05-01&hasta=2099-05-31',
+    );
+    expect(pdf.status).toBe(200);
+    expect(pdf.buffer.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(pdf.headers['content-disposition']).toContain(
+      'nomina_resumen_2099-05-01_2099-05-31.pdf',
+    );
+    const texto = ((await pdfParse(pdf.buffer)).text as string).replace(/\s+/g, ' ');
+    expect(texto).toMatch(/PAGOS PERSONAL/i);
+    expect(texto).toMatch(/NÓMINA UNO/i);
+    expect(texto).toMatch(/NÓMINA PERSONALIZADA/i);
+    expect(texto).toMatch(/PAGO SEMANA YAIRA/i);
+    expect(texto).toMatch(/TOTAL NÓMINA/i);
+    expect(texto).toContain('20,00');
+    expect(texto).toContain('160.000,00');
+  });
+
+  it('valida y elimina conceptos de nómina', async () => {
+    const base = { tipo: 'extra', fecha: '2099-05-01', descripcion: 'X', montoUsd: 5 };
+    await request(server()).post('/api/nomina/conceptos').send({ ...base, tipo: 'otro' }).expect(400);
+    await request(server()).post('/api/nomina/conceptos').send({ ...base, fecha: '01/05/2099' }).expect(400);
+    await request(server()).post('/api/nomina/conceptos').send({ ...base, descripcion: '  ' }).expect(400);
+    await request(server()).post('/api/nomina/conceptos').send({ ...base, montoUsd: 0 }).expect(400);
+    await request(server())
+      .post('/api/nomina/conceptos')
+      .send({ ...base, tipo: 'descuento' })
+      .expect(400);
+    await request(server())
+      .post('/api/nomina/conceptos')
+      .send({ ...base, tipo: 'descuento', choferId: 99999 })
+      .expect(404);
+
+    const antes = await request(server())
+      .get('/api/nomina/resumen?desde=2099-05-01&hasta=2099-05-31')
+      .expect(200);
+    expect(antes.body.conceptos).toHaveLength(2);
+    for (const c of antes.body.conceptos) {
+      await request(server()).delete(`/api/nomina/conceptos/${c.id}`).expect(200);
+    }
+    await request(server()).delete(`/api/nomina/conceptos/${antes.body.conceptos[0].id}`).expect(404);
+
+    const despues = await request(server())
+      .get('/api/nomina/resumen?desde=2099-05-01&hasta=2099-05-31')
+      .expect(200);
+    expect(despues.body.extras).toHaveLength(0);
+    expect(despues.body.totalNominaUsd).toBe(240);
+  });
+
+  it('excluye al chofer PRIVADO de la nómina y del resumen', async () => {
+    const privado = await request(server())
+      .post('/api/choferes')
+      .send({ nombre: 'PRIVADO', apellido: ' ', cedula: 'PRIV-NOM' })
+      .expect(200);
+    const viaje = await request(server())
+      .post('/api/viajes')
+      .send({
+        fechaInicio: '2099-05-15',
+        fechaFin: '2099-05-15',
+        choferId: privado.body.id,
+        empresaId: 1,
+        vehiculoId: 1,
+        carga: 'PRIVADO NOMINA',
+        montoViaje: 100,
+        pagoChofer: 5000,
+        tasa: 100,
+      })
+      .expect(200);
+
+    const detalle = await request(server())
+      .get('/api/nomina?desde=2099-05-01&hasta=2099-05-31')
+      .expect(200);
+    expect(detalle.body.some((f: any) => f.choferId === privado.body.id)).toBe(false);
+    expect(detalle.body.some((f: any) => /privado/i.test(f.chofer))).toBe(false);
+
+    const resumen = await request(server())
+      .get('/api/nomina/resumen?desde=2099-05-01&hasta=2099-05-31')
+      .expect(200);
+    expect(resumen.body.filas.some((f: any) => f.choferId === privado.body.id)).toBe(false);
+    expect(resumen.body.totalNominaUsd).toBe(240);
+
+    await request(server()).delete(`/api/viajes/${viaje.body.id}`).expect(200);
+  });
 });

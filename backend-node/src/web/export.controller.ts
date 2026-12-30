@@ -493,6 +493,36 @@ export class ExportController {
     res.end(buffer);
   }
 
+  /** PDF del resumen de pagos de nómina (choferes agrupados, extras y total). */
+  @Get('nomina/resumen')
+  async nominaResumen(
+    @Res() res: Response,
+    @Query('desde') desde?: string,
+    @Query('hasta') hasta?: string,
+    @Query('choferId') choferId?: string,
+  ) {
+    if (desde && !FECHA.test(desde)) {
+      throw new ApiException(400, 'Fecha inválida: se espera YYYY-MM-DD');
+    }
+    if (hasta && !FECHA.test(hasta)) {
+      throw new ApiException(400, 'Fecha inválida: se espera YYYY-MM-DD');
+    }
+    if (desde && hasta && desde > hasta) {
+      throw new ApiException(400, 'La fecha hasta no puede ser anterior a la fecha desde');
+    }
+    const idChofer = choferId ? Number(choferId) : null;
+    const buffer = await this.nominaServicio.crearPdfResumen(
+      desde,
+      hasta,
+      idChofer != null && Number.isFinite(idChofer) && idChofer > 0 ? idChofer : null,
+    );
+    const nombre = `nomina_resumen_${fechaArchivo(desde, 'inicio')}_${fechaArchivo(hasta, 'hoy')}.pdf`;
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombre}"`);
+    res.setHeader('Content-Length', String(buffer.length));
+    res.end(buffer);
+  }
+
   /** PDF de nómina: una tabla por chofer en el intervalo indicado. */
   @Get('nomina')
   async nomina(

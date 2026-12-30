@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { FiDownload, FiFileText, FiSearch } from 'react-icons/fi'
-import { api, fecha, money } from '../api/client.js'
+import { FiDownload, FiFileText, FiSearch, FiTrash2 } from 'react-icons/fi'
+import { api, fecha, hoy, money } from '../api/client.js'
 import { servicioAForm, servicioPayload } from '../api/servicios.js'
 import Modal from '../components/Modal.jsx'
 import ServicioEspecialForm from '../components/ServicioEspecialForm.jsx'
@@ -31,6 +31,14 @@ export default function Nomina() {
   const [viajeEditando, setViajeEditando] = useState(null)
   const [servicioEditando, setServicioEditando] = useState(null)
   const [formServicio, setFormServicio] = useState(null)
+  const [resumen, setResumen] = useState(null)
+  const [fechaExtra, setFechaExtra] = useState(() => hoy())
+  const [descExtra, setDescExtra] = useState('')
+  const [montoExtra, setMontoExtra] = useState('')
+  const [choferDesc, setChoferDesc] = useState('')
+  const [fechaDesc, setFechaDesc] = useState(() => hoy())
+  const [descDesc, setDescDesc] = useState('')
+  const [montoDesc, setMontoDesc] = useState('')
 
   useEffect(() => {
     api.get('/choferes').then(setChoferes).catch(() => {})
@@ -51,8 +59,12 @@ export default function Nomina() {
   }
 
   async function recargar() {
-    const datos = await api.get(`/nomina?${params().toString()}`)
+    const [datos, res] = await Promise.all([
+      api.get(`/nomina?${params().toString()}`),
+      api.get(`/nomina/resumen?${params().toString()}`),
+    ])
     setFilas(datos)
+    setResumen(res)
   }
 
   async function consultar(e) {
@@ -151,6 +163,57 @@ export default function Nomina() {
     }
   }
 
+  function exportarPdfResumen() {
+    setPdfPrevia(`/export/nomina/resumen?${params().toString()}`)
+  }
+
+  async function agregarExtra(e) {
+    e.preventDefault()
+    setError('')
+    try {
+      await api.post('/nomina/conceptos', {
+        tipo: 'extra',
+        fecha: fechaExtra,
+        descripcion: descExtra.trim(),
+        montoUsd: Number(montoExtra),
+      })
+      setDescExtra('')
+      setMontoExtra('')
+      await recargar()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function agregarDescuento(e) {
+    e.preventDefault()
+    setError('')
+    try {
+      await api.post('/nomina/conceptos', {
+        tipo: 'descuento',
+        fecha: fechaDesc,
+        choferId: Number(choferDesc),
+        descripcion: descDesc.trim(),
+        montoUsd: Number(montoDesc),
+      })
+      setDescDesc('')
+      setMontoDesc('')
+      await recargar()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function borrarConcepto(id) {
+    setError('')
+    try {
+      await api.del(`/nomina/conceptos/${id}`)
+      await recargar()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
   return (
     <div className="vista ancha">
       <header className="vista-cab">
@@ -223,6 +286,238 @@ export default function Nomina() {
         </form>
         {error && <p className="error">{error}</p>}
       </section>
+
+      {resumen && (
+        <>
+          <section className="tarjeta ancha">
+            <h2>Resumen de pagos</h2>
+            <p className="ayuda">
+              Tasa referencial:{' '}
+              {resumen.tasa > 0 ? `Bs ${money(resumen.tasa)} / $` : 'sin tasa registrada'}
+            </p>
+            <div className="tabla-envoltura">
+              <table className="tabla compacta">
+                <thead>
+                  <tr>
+                    <th>Chofer</th>
+                    <th>Viajes</th>
+                    <th className="derecha">Dólar div.</th>
+                    <th className="derecha">Monto $</th>
+                    <th className="derecha">Monto Bs</th>
+                    <th className="derecha">Descuento $</th>
+                    <th className="derecha">A pagar $</th>
+                    <th className="derecha">Total Bs</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {resumen.filas.map((f) => (
+                    <tr key={f.choferId ?? f.chofer}>
+                      <td>{f.chofer}</td>
+                      <td>
+                        {f.grupos.map((g) => (
+                          <div key={g.grupo}>
+                            {g.viajes} VIAJES {g.grupo.toUpperCase()}
+                          </div>
+                        ))}
+                      </td>
+                      <td className="derecha">{money(f.montoUsd)}</td>
+                      <td className="derecha">{money(f.montoUsd)}</td>
+                      <td className="derecha">{money(f.montoBs)}</td>
+                      <td className="derecha">{money(f.descuentoUsd)}</td>
+                      <td className="derecha">{money(f.aPagarUsd)}</td>
+                      <td className="derecha">{money(f.aPagarBs)}</td>
+                    </tr>
+                  ))}
+                  {resumen.extras.map((e) => (
+                    <tr key={`extra-${e.id}`}>
+                      <td>
+                        {e.descripcion}
+                        {e.fecha ? ` · ${fecha(e.fecha)}` : ''}
+                      </td>
+                      <td></td>
+                      <td className="derecha">{money(e.montoUsd)}</td>
+                      <td className="derecha">{money(e.montoUsd)}</td>
+                      <td className="derecha">{money(e.montoBs)}</td>
+                      <td className="derecha">-</td>
+                      <td className="derecha">{money(e.montoUsd)}</td>
+                      <td className="derecha">{money(e.montoBs)}</td>
+                    </tr>
+                  ))}
+                  {resumen.filas.length === 0 && resumen.extras.length === 0 && (
+                    <tr>
+                      <td colSpan={8}>Sin viajes, servicios ni extras en este intervalo.</td>
+                    </tr>
+                  )}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th colSpan={2}>TOTAL NÓMINA</th>
+                    <th className="derecha">$ {money(resumen.totalNominaUsd)}</th>
+                    <th className="derecha">$ {money(resumen.totalNominaUsd)}</th>
+                    <th className="derecha">Bs {money(resumen.totalNominaBs)}</th>
+                    <th></th>
+                    <th className="derecha">$ {money(resumen.totalNominaUsd)}</th>
+                    <th className="derecha">Bs {money(resumen.totalNominaBs)}</th>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            <div className="acciones">
+              <button type="button" className="btn" onClick={exportarPdfResumen}>
+                <FiFileText aria-hidden="true" /> Vista previa PDF resumen
+              </button>
+            </div>
+          </section>
+
+          <section className="tarjeta ancha">
+            <h2>Gastos extras y descuentos</h2>
+            <div className="rejilla">
+              <form className="form" onSubmit={agregarExtra}>
+                <h3 className="subtitulo-bloque">Agregar gasto extra</h3>
+                <div className="campos-3">
+                  <label>
+                    Fecha
+                    <input
+                      type="date"
+                      value={fechaExtra}
+                      onChange={(e) => setFechaExtra(e.target.value)}
+                      required
+                    />
+                  </label>
+                  <label>
+                    Descripción
+                    <input
+                      type="text"
+                      maxLength={200}
+                      value={descExtra}
+                      onChange={(e) => setDescExtra(e.target.value)}
+                      required
+                    />
+                  </label>
+                  <label>
+                    Monto $
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      value={montoExtra}
+                      onChange={(e) => setMontoExtra(e.target.value)}
+                      required
+                    />
+                  </label>
+                </div>
+                <div className="acciones">
+                  <button type="submit" className="btn primario">
+                    Agregar extra
+                  </button>
+                </div>
+              </form>
+
+              <form className="form" onSubmit={agregarDescuento}>
+                <h3 className="subtitulo-bloque">Agregar descuento</h3>
+                <div className="campos-4">
+                  <label>
+                    Chofer
+                    <select
+                      value={choferDesc}
+                      onChange={(e) => setChoferDesc(e.target.value)}
+                      required
+                    >
+                      <option value="">Seleccione...</option>
+                      {resumen.filas.map(
+                        (f) =>
+                          f.choferId != null && (
+                            <option key={f.choferId} value={f.choferId}>
+                              {f.chofer}
+                            </option>
+                          ),
+                      )}
+                    </select>
+                  </label>
+                  <label>
+                    Fecha
+                    <input
+                      type="date"
+                      value={fechaDesc}
+                      onChange={(e) => setFechaDesc(e.target.value)}
+                      required
+                    />
+                  </label>
+                  <label>
+                    Descripción
+                    <input
+                      type="text"
+                      maxLength={200}
+                      value={descDesc}
+                      onChange={(e) => setDescDesc(e.target.value)}
+                      required
+                    />
+                  </label>
+                  <label>
+                    Monto $
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      value={montoDesc}
+                      onChange={(e) => setMontoDesc(e.target.value)}
+                      required
+                    />
+                  </label>
+                </div>
+                <div className="acciones">
+                  <button type="submit" className="btn primario">
+                    Agregar descuento
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            {resumen.conceptos.length > 0 && (
+              <div className="tabla-envoltura">
+                <table className="tabla compacta">
+                  <thead>
+                    <tr>
+                      <th>Tipo</th>
+                      <th>Fecha</th>
+                      <th>Chofer</th>
+                      <th>Descripción</th>
+                      <th className="derecha">Monto $</th>
+                      <th aria-label="Acciones" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {resumen.conceptos.map((c) => (
+                      <tr key={c.id}>
+                        <td>{c.tipo === 'extra' ? 'Extra' : 'Descuento'}</td>
+                        <td>{c.fecha ? fecha(c.fecha) : '-'}</td>
+                        <td>
+                          {c.chofer
+                            ? `${c.chofer.nombre ?? ''} ${c.chofer.apellido ?? ''}`.trim()
+                            : '—'}
+                        </td>
+                        <td>{c.descripcion}</td>
+                        <td className="derecha">{money(c.montoUsd)}</td>
+                        <td className="derecha">
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            title="Eliminar"
+                            aria-label="Eliminar"
+                            onClick={() => borrarConcepto(c.id)}
+                          >
+                            <FiTrash2 aria-hidden="true" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </>
+      )}
 
       {filas && filas.length === 0 && (
         <p className="vacio">Sin viajes ni servicios en este intervalo.</p>

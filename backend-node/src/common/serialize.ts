@@ -1,4 +1,5 @@
 import { Chofer } from '../domain/chofer.entity';
+import { NominaConcepto } from '../domain/nomina-concepto.entity';
 import { Empresa } from '../domain/empresa.entity';
 import { Abono } from '../domain/abono.entity';
 import { Servicio } from '../domain/servicio.entity';
@@ -303,6 +304,17 @@ export function inventarioJson(i: Inventario) {
       .slice()
       .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0) || a.id - b.id)
       .map(inventarioCampoJson),
+  };
+}
+
+export function nominaConceptoJson(c: NominaConcepto) {
+  return {
+    id: c.id,
+    fecha: c.fecha == null ? undefined : toIsoDate(c.fecha),
+    tipo: text(c.tipo),
+    chofer: c.chofer ? choferJson(c.chofer) : undefined,
+    descripcion: text(c.descripcion),
+    montoUsd: num(c.montoUsd),
   };
 }
 
