@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { FiDownload, FiFileText, FiSearch, FiTrash2 } from 'react-icons/fi'
+import { FiDownload, FiEdit2, FiFileText, FiSearch, FiTrash2 } from 'react-icons/fi'
 import { api, fecha, hoy, money } from '../api/client.js'
 import { servicioAForm, servicioPayload } from '../api/servicios.js'
 import Modal from '../components/Modal.jsx'
@@ -33,8 +33,9 @@ export default function Nomina() {
   const [formServicio, setFormServicio] = useState(null)
   const [resumen, setResumen] = useState(null)
   const [fechaExtra, setFechaExtra] = useState(() => hoy())
-  const [descExtra, setDescExtra] = useState('')
-  const [montoExtra, setMontoExtra] = useState('')
+  const [descExtra, setDescExtra] = useState('SEMANA YAIRA')
+  const [montoExtra, setMontoExtra] = useState('100')
+  const [conceptoEditando, setConceptoEditando] = useState(null)
   const [choferDesc, setChoferDesc] = useState('')
   const [fechaDesc, setFechaDesc] = useState(() => hoy())
   const [descDesc, setDescDesc] = useState('')
@@ -163,10 +164,6 @@ export default function Nomina() {
     }
   }
 
-  function exportarPdfResumen() {
-    setPdfPrevia(`/export/nomina/resumen?${params().toString()}`)
-  }
-
   async function agregarExtra(e) {
     e.preventDefault()
     setError('')
@@ -177,8 +174,8 @@ export default function Nomina() {
         descripcion: descExtra.trim(),
         montoUsd: Number(montoExtra),
       })
-      setDescExtra('')
-      setMontoExtra('')
+      setDescExtra('SEMANA YAIRA')
+      setMontoExtra('100')
       await recargar()
     } catch (err) {
       setError(err.message)
@@ -198,6 +195,42 @@ export default function Nomina() {
       })
       setDescDesc('')
       setMontoDesc('')
+      await recargar()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  function abrirEdicionConcepto(c) {
+    setError('')
+    setConceptoEditando({
+      id: c.id,
+      tipo: c.tipo,
+      fecha: c.fecha || hoy(),
+      choferId: c.chofer?.id != null ? String(c.chofer.id) : '',
+      descripcion: c.descripcion ?? '',
+      montoUsd: String(c.montoUsd ?? ''),
+    })
+  }
+
+  function cambiarConcepto(campo, valorCampo) {
+    setConceptoEditando((c) => ({ ...c, [campo]: valorCampo }))
+  }
+
+  async function guardarConcepto(e) {
+    e.preventDefault()
+    setError('')
+    try {
+      await api.put(`/nomina/conceptos/${conceptoEditando.id}`, {
+        fecha: conceptoEditando.fecha,
+        choferId:
+          conceptoEditando.tipo === 'descuento'
+            ? Number(conceptoEditando.choferId)
+            : undefined,
+        descripcion: conceptoEditando.descripcion.trim(),
+        montoUsd: Number(conceptoEditando.montoUsd),
+      })
+      setConceptoEditando(null)
       await recargar()
     } catch (err) {
       setError(err.message)
@@ -301,7 +334,6 @@ export default function Nomina() {
                   <tr>
                     <th>Chofer</th>
                     <th>Viajes</th>
-                    <th className="derecha">Dólar div.</th>
                     <th className="derecha">Monto $</th>
                     <th className="derecha">Monto Bs</th>
                     <th className="derecha">Descuento $</th>
@@ -321,7 +353,6 @@ export default function Nomina() {
                         ))}
                       </td>
                       <td className="derecha">{money(f.montoUsd)}</td>
-                      <td className="derecha">{money(f.montoUsd)}</td>
                       <td className="derecha">{money(f.montoBs)}</td>
                       <td className="derecha">{money(f.descuentoUsd)}</td>
                       <td className="derecha">{money(f.aPagarUsd)}</td>
@@ -336,7 +367,6 @@ export default function Nomina() {
                       </td>
                       <td></td>
                       <td className="derecha">{money(e.montoUsd)}</td>
-                      <td className="derecha">{money(e.montoUsd)}</td>
                       <td className="derecha">{money(e.montoBs)}</td>
                       <td className="derecha">-</td>
                       <td className="derecha">{money(e.montoUsd)}</td>
@@ -345,14 +375,13 @@ export default function Nomina() {
                   ))}
                   {resumen.filas.length === 0 && resumen.extras.length === 0 && (
                     <tr>
-                      <td colSpan={8}>Sin viajes, servicios ni extras en este intervalo.</td>
+                      <td colSpan={7}>Sin viajes, servicios ni extras en este intervalo.</td>
                     </tr>
                   )}
                 </tbody>
                 <tfoot>
                   <tr>
                     <th colSpan={2}>TOTAL NÓMINA</th>
-                    <th className="derecha">$ {money(resumen.totalNominaUsd)}</th>
                     <th className="derecha">$ {money(resumen.totalNominaUsd)}</th>
                     <th className="derecha">Bs {money(resumen.totalNominaBs)}</th>
                     <th></th>
@@ -361,11 +390,6 @@ export default function Nomina() {
                   </tr>
                 </tfoot>
               </table>
-            </div>
-            <div className="acciones">
-              <button type="button" className="btn" onClick={exportarPdfResumen}>
-                <FiFileText aria-hidden="true" /> Vista previa PDF resumen
-              </button>
             </div>
           </section>
 
@@ -499,6 +523,15 @@ export default function Nomina() {
                         <td>{c.descripcion}</td>
                         <td className="derecha">{money(c.montoUsd)}</td>
                         <td className="derecha">
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            title="Editar"
+                            aria-label="Editar"
+                            onClick={() => abrirEdicionConcepto(c)}
+                          >
+                            <FiEdit2 aria-hidden="true" />
+                          </button>
                           <button
                             type="button"
                             className="icon-btn"
@@ -699,6 +732,90 @@ export default function Nomina() {
             }}
           />
           {error && <p className="error">{error}</p>}
+        </Modal>
+      )}
+
+      {conceptoEditando && (
+        <Modal
+          titulo={
+            conceptoEditando.tipo === 'descuento'
+              ? 'Editar descuento'
+              : 'Editar gasto extra'
+          }
+          onClose={() => setConceptoEditando(null)}
+        >
+          <form className="form" onSubmit={guardarConcepto}>
+            <div className="campos-3">
+              <label>
+                Fecha
+                <input
+                  type="date"
+                  value={conceptoEditando.fecha}
+                  onChange={(e) => cambiarConcepto('fecha', e.target.value)}
+                  required
+                />
+              </label>
+              <label>
+                Descripción
+                <input
+                  type="text"
+                  maxLength={200}
+                  value={conceptoEditando.descripcion}
+                  onChange={(e) => cambiarConcepto('descripcion', e.target.value)}
+                  required
+                />
+              </label>
+              <label>
+                Monto $
+                <input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  value={conceptoEditando.montoUsd}
+                  onChange={(e) => cambiarConcepto('montoUsd', e.target.value)}
+                  required
+                />
+              </label>
+              {conceptoEditando.tipo === 'descuento' && (
+                <label>
+                  Chofer
+                  <select
+                    value={conceptoEditando.choferId}
+                    onChange={(e) => cambiarConcepto('choferId', e.target.value)}
+                    required
+                  >
+                    <option value="">Seleccione...</option>
+                    {choferes.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {`${c.nombre ?? ''} ${c.apellido ?? ''}`.trim()}
+                      </option>
+                    ))}
+                    {conceptoEditando.choferId &&
+                      !choferes.some(
+                        (c) => String(c.id) === conceptoEditando.choferId,
+                      ) && (
+                        <option value={conceptoEditando.choferId}>
+                          Chofer #{conceptoEditando.choferId}
+                        </option>
+                      )}
+                  </select>
+                </label>
+              )}
+            </div>
+            {error && <p className="error">{error}</p>}
+            <div className="acciones">
+              <button type="submit" className="btn primario">
+                Guardar cambios
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setConceptoEditando(null)}
+              >
+                Cancelar
+              </button>
+            </div>
+          </form>
         </Modal>
       )}
 

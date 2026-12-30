@@ -22,6 +22,10 @@ export class NominaConceptoRepository {
     return qb.getMany();
   }
 
+  findById(id: number): Promise<NominaConcepto | null> {
+    return this.repo.findOne({ where: { id }, relations: { chofer: true } });
+  }
+
   existsById(id: number): Promise<boolean> {
     return this.repo.createQueryBuilder('c').where('id = :id', { id }).getExists();
   }

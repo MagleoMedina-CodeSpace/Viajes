@@ -521,12 +521,56 @@ export function resumenNomina(
 /** Celda numérica del resumen: vacía si es 0. */
 const importe = (valor: number): string => (valor ? formatearDinero(valor) : '-');
 
-/** Hoja de «Pagos personal»: resumen de nómina por chofer, extras y total. */
-export function htmlNominaResumen(
+const CSS_RESUMEN_NOMINA = `
+  .resumen-nomina { font-family: Arial, Helvetica, sans-serif; color: #1f2937; }
+  .resumen-nomina .cab { text-align: center; margin-bottom: 10px; }
+  .resumen-nomina .logo { height: 52px; margin-bottom: 4px; }
+  .resumen-nomina h1 {
+    font-size: 14px; font-weight: 800; color: #26324a;
+    letter-spacing: 0.6px; margin: 0 0 3px; text-transform: uppercase;
+  }
+  .resumen-nomina .rango { font-size: 10px; color: #4b5563; margin: 0; }
+  .resumen-nomina .tasa { font-size: 9.5px; font-weight: 700; margin: 3px 0 0; }
+  .resumen-nomina table {
+    width: 100%; max-width: 100%;
+    border-collapse: collapse; table-layout: fixed;
+  }
+  .resumen-nomina th, .resumen-nomina td {
+    width: auto;
+    border: 1px solid #9aa7ba;
+    padding: 5px 6px;
+    font-size: 8.5px;
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .resumen-nomina th {
+    background: #26324a; color: #ffffff;
+    font-size: 7.5px; text-transform: uppercase; text-align: center;
+  }
+  .resumen-nomina th.num, .resumen-nomina td.num {
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .resumen-nomina td.chofer { font-weight: 700; text-transform: uppercase; }
+  .resumen-nomina tbody tr.par td { background: #f4f6fa; }
+  .resumen-nomina tr.extra td { font-style: italic; }
+  .resumen-nomina tr.total td {
+    background: #dde6f5; font-weight: 800; font-size: 9px;
+    border-top: 2px solid #26324a;
+  }
+  .resumen-nomina .vacio {
+    text-align: center; color: #6b7280; font-style: italic; padding: 16px;
+  }
+`;
+
+const contenidoNominaResumen = (
   resumen: ResumenNomina,
   rango: string,
   logoUri = '',
-): string {
+): string => {
   const filas = resumen.filas
     .map(
       (f, i) => `
@@ -535,7 +579,6 @@ export function htmlNominaResumen(
         <td>${f.grupos
           .map((g) => `${g.viajes} VIAJES ${escapar(g.grupo.toUpperCase())}`)
           .join('<br>')}</td>
-        <td class="num">${importe(f.montoUsd)}</td>
         <td class="num">${importe(f.montoUsd)}</td>
         <td class="num">${importe(f.montoBs)}</td>
         <td class="num">${importe(f.descuentoUsd)}</td>
@@ -551,7 +594,6 @@ export function htmlNominaResumen(
         <td class="chofer">${escapar(e.descripcion)}</td>
         <td>${e.fecha ? fechaCorta(e.fecha) : ''}</td>
         <td class="num">${importe(e.montoUsd)}</td>
-        <td class="num">${importe(e.montoUsd)}</td>
         <td class="num">${importe(e.montoBs)}</td>
         <td class="num">-</td>
         <td class="num">${importe(e.montoUsd)}</td>
@@ -562,6 +604,66 @@ export function htmlNominaResumen(
   const totalDescUsd = round2(resumen.filas.reduce((s, f) => s + f.descuentoUsd, 0));
 
   return `
+    <section class="resumen-nomina">
+      <div class="cab">
+        ${logoUri ? `<img class="logo" src="${logoUri}" alt="Logo" />` : ''}
+        <h1>Pagos personal</h1>
+        <p class="rango">DEL ${escapar(rango)}</p>
+        <p class="tasa">TASA: ${
+          resumen.tasa > 0
+            ? `Bs ${formatearDinero(resumen.tasa)} / $`
+            : 'sin tasa registrada'
+        }</p>
+      </div>
+      <table>
+        <colgroup>
+          <col style="width: 16%" />
+          <col style="width: 28%" />
+          <col style="width: 11%" />
+          <col style="width: 13%" />
+          <col style="width: 10%" />
+          <col style="width: 10%" />
+          <col style="width: 12%" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th>Chofer</th>
+            <th>Viajes</th>
+            <th class="num">Monto $</th>
+            <th class="num">Monto Bs</th>
+            <th class="num">Descuento $</th>
+            <th class="num">A pagar $</th>
+            <th class="num">Total Bs</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${
+            filas ||
+            '<tr><td colspan="7" class="vacio">Sin viajes ni servicios en este intervalo.</td></tr>'
+          }
+          ${extras}
+        </tbody>
+        <tfoot>
+          <tr class="total">
+            <td colspan="2">Total nómina</td>
+            <td class="num">${importe(resumen.totalNominaUsd)}</td>
+            <td class="num">${importe(resumen.totalNominaBs)}</td>
+            <td class="num">${importe(totalDescUsd)}</td>
+            <td class="num">${importe(resumen.totalNominaUsd)}</td>
+            <td class="num">${importe(resumen.totalNominaBs)}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </section>`;
+};
+
+/** Hoja de «Pagos personal»: resumen de nómina por chofer, extras y total. */
+export function htmlNominaResumen(
+  resumen: ResumenNomina,
+  rango: string,
+  logoUri = '',
+): string {
+  return `
       <!DOCTYPE html>
       <html lang="es">
       <head>
@@ -570,97 +672,15 @@ export function htmlNominaResumen(
           @page { size: letter portrait; margin: 10mm; }
           * { box-sizing: border-box; }
           body {
-            font-family: Arial, Helvetica, sans-serif;
-            color: #1f2937;
             margin: 0;
             padding: 0;
             -webkit-print-color-adjust: exact;
           }
-          .cab { text-align: center; margin-bottom: 10px; }
-          .logo { height: 52px; margin-bottom: 4px; }
-          h1 {
-            font-size: 14px; font-weight: 800; color: #26324a;
-            letter-spacing: 0.6px; margin: 0 0 3px; text-transform: uppercase;
-          }
-          .rango { font-size: 10px; color: #4b5563; margin: 0; }
-          .tasa { font-size: 9.5px; font-weight: 700; margin: 3px 0 0; }
-          table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-          th, td {
-            border: 1px solid #9aa7ba;
-            padding: 5px 6px;
-            font-size: 8.5px;
-            text-align: left;
-            vertical-align: top;
-            overflow-wrap: anywhere;
-          }
-          th {
-            background: #26324a; color: #ffffff;
-            font-size: 7.5px; text-transform: uppercase; text-align: center;
-          }
-          th.num, td.num { text-align: right; white-space: nowrap; }
-          td.chofer { font-weight: 700; text-transform: uppercase; }
-          tbody tr.par td { background: #f4f6fa; }
-          tr.extra td { font-style: italic; }
-          tr.total td {
-            background: #dde6f5; font-weight: 800; font-size: 9px;
-            border-top: 2px solid #26324a;
-          }
-          .vacio { text-align: center; color: #6b7280; font-style: italic; padding: 16px; }
+          ${CSS_RESUMEN_NOMINA}
         </style>
       </head>
       <body>
-        <div class="cab">
-          ${logoUri ? `<img class="logo" src="${logoUri}" alt="Logo" />` : ''}
-          <h1>Pagos personal</h1>
-          <p class="rango">DEL ${escapar(rango)}</p>
-          <p class="tasa">TASA: ${
-            resumen.tasa > 0
-              ? `Bs ${formatearDinero(resumen.tasa)} / $`
-              : 'sin tasa registrada'
-          }</p>
-        </div>
-        <table>
-          <colgroup>
-            <col style="width: 14%" />
-            <col style="width: 26%" />
-            <col style="width: 9%" />
-            <col style="width: 9%" />
-            <col style="width: 12%" />
-            <col style="width: 9%" />
-            <col style="width: 9%" />
-            <col style="width: 12%" />
-          </colgroup>
-          <thead>
-            <tr>
-              <th>Chofer</th>
-              <th>Viajes</th>
-              <th class="num">Dólar div.</th>
-              <th class="num">Monto $</th>
-              <th class="num">Monto Bs</th>
-              <th class="num">Descuento $</th>
-              <th class="num">A pagar $</th>
-              <th class="num">Total Bs</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${
-              filas ||
-              '<tr><td colspan="8" class="vacio">Sin viajes ni servicios en este intervalo.</td></tr>'
-            }
-            ${extras}
-          </tbody>
-          <tfoot>
-            <tr class="total">
-              <td colspan="2">Total nómina</td>
-              <td class="num">${importe(resumen.totalNominaUsd)}</td>
-              <td class="num">${importe(resumen.totalNominaUsd)}</td>
-              <td class="num">${importe(resumen.totalNominaBs)}</td>
-              <td class="num">${importe(totalDescUsd)}</td>
-              <td class="num">${importe(resumen.totalNominaUsd)}</td>
-              <td class="num">${importe(resumen.totalNominaBs)}</td>
-            </tr>
-          </tfoot>
-        </table>
+        ${contenidoNominaResumen(resumen, rango, logoUri)}
       </body>
       </html>
     `;
@@ -677,6 +697,7 @@ export function htmlNomina(
   rango: string,
   logoUri = '',
   tasaReferencial = 0,
+  resumen?: ResumenNomina,
 ): string {
   const cabecera = `
         <div class="cab">
@@ -846,9 +867,16 @@ export function htmlNomina(
           }
           .pago-final strong { font-size: 14px; white-space: nowrap; }
           .vacio { text-align: center; color: #6b7280; font-style: italic; padding: 20px; }
+          .hoja-resumen { page-break-after: always; break-after: page; }
+          ${CSS_RESUMEN_NOMINA}
         </style>
       </head>
       <body>
+        ${
+          resumen
+            ? `<div class="hoja-resumen">${contenidoNominaResumen(resumen, rango, logoUri)}</div>`
+            : ''
+        }
         ${
           bloques ||
           `${cabecera}<p class="vacio">Sin viajes ni servicios en este intervalo.</p>`
@@ -914,19 +942,15 @@ export class NominaService {
     return resumenNomina(filas, visibles, tasa);
   }
 
-  /** Alta de un extra global o de un descuento de chofer (monto en $). */
-  async crearConcepto(datos: {
-    tipo?: string;
-    fecha?: string;
-    choferId?: number;
-    descripcion?: string;
-    montoUsd?: number;
-  }) {
-    const tipo =
-      datos.tipo === 'descuento' ? 'descuento' : datos.tipo === 'extra' ? 'extra' : '';
-    if (!tipo) {
-      throw new ApiValidationException({ tipo: 'Use "extra" o "descuento"' });
-    }
+  private async prepararConcepto(
+    tipo: 'extra' | 'descuento',
+    datos: {
+      fecha?: string;
+      choferId?: number;
+      descripcion?: string;
+      montoUsd?: number;
+    },
+  ) {
     const fecha = String(datos.fecha ?? '');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
       throw new ApiValidationException({
@@ -952,12 +976,56 @@ export class NominaService {
       if (!chofer) throw new ApiException(404, 'Chofer no encontrado');
     }
 
+    return {
+      fecha: new Date(dateOnlyToMillis(fecha)),
+      descripcion,
+      montoUsd: round2(monto),
+      chofer,
+    };
+  }
+
+  /** Alta de un extra global o un descuento de chofer (monto en $). */
+  async crearConcepto(datos: {
+    tipo?: string;
+    fecha?: string;
+    choferId?: number;
+    descripcion?: string;
+    montoUsd?: number;
+  }) {
+    const tipo =
+      datos.tipo === 'descuento' ? 'descuento' : datos.tipo === 'extra' ? 'extra' : '';
+    if (!tipo) {
+      throw new ApiValidationException({ tipo: 'Use "extra" o "descuento"' });
+    }
+    const valores = await this.prepararConcepto(tipo, datos);
     const concepto = new NominaConcepto();
-    concepto.chofer = chofer;
-    concepto.fecha = new Date(dateOnlyToMillis(fecha));
     concepto.tipo = tipo;
-    concepto.descripcion = descripcion;
-    concepto.montoUsd = round2(monto);
+    concepto.fecha = valores.fecha;
+    concepto.descripcion = valores.descripcion;
+    concepto.montoUsd = valores.montoUsd;
+    concepto.chofer = valores.chofer;
+    const guardado = await this.conceptos.save(concepto);
+    return nominaConceptoJson(guardado);
+  }
+
+  /** Edición de un extra o descuento existente; no cambia su tipo. */
+  async actualizarConcepto(
+    id: number,
+    datos: {
+      fecha?: string;
+      choferId?: number;
+      descripcion?: string;
+      montoUsd?: number;
+    },
+  ) {
+    const concepto = await this.conceptos.findById(id);
+    if (!concepto) throw new ApiException(404, 'Concepto no encontrado');
+    const tipo = concepto.tipo === 'descuento' ? 'descuento' : 'extra';
+    const valores = await this.prepararConcepto(tipo, datos);
+    concepto.fecha = valores.fecha;
+    concepto.descripcion = valores.descripcion;
+    concepto.montoUsd = valores.montoUsd;
+    concepto.chofer = valores.chofer;
     const guardado = await this.conceptos.save(concepto);
     return nominaConceptoJson(guardado);
   }
@@ -1144,17 +1212,20 @@ export class NominaService {
     choferId?: number | null,
   ): Promise<Buffer> {
     const tasaReferencial = await this.tasaReferencial();
-    const filas = await this.consultarConTasa(
-      desde,
-      hasta,
-      choferId,
-      tasaReferencial,
-    );
+    const [filas, conceptos] = await Promise.all([
+      this.consultarConTasa(desde, hasta, choferId, tasaReferencial),
+      this.conceptos.buscar(desde, hasta),
+    ]);
+    const visibles = choferId
+      ? conceptos.filter((c) => c.tipo === 'extra' || c.chofer?.id === choferId)
+      : conceptos;
+    const resumen = resumenNomina(filas, visibles, tasaReferencial);
     const html = htmlNomina(
       filas,
       rangoFechas(desde, hasta),
       this.logoDataUri(),
       tasaReferencial,
+      resumen,
     );
     return this.renderPdf(html);
   }

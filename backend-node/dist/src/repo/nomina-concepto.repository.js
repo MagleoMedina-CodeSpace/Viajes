@@ -35,6 +35,9 @@ let NominaConceptoRepository = class NominaConceptoRepository {
             qb.andWhere('c.fecha <= :hasta', { hasta: (0, dates_1.dateOnlyToMillis)(hasta) });
         return qb.getMany();
     }
+    findById(id) {
+        return this.repo.findOne({ where: { id }, relations: { chofer: true } });
+    }
     existsById(id) {
         return this.repo.createQueryBuilder('c').where('id = :id', { id }).getExists();
     }

@@ -48,6 +48,9 @@ let NominaController = class NominaController {
     crearConcepto(req) {
         return this.nomina.crearConcepto(req ?? {});
     }
+    actualizarConcepto(id, req) {
+        return this.nomina.actualizarConcepto(id, req ?? {});
+    }
     async eliminarConcepto(id) {
         await this.nomina.eliminarConcepto(id);
     }
@@ -79,6 +82,14 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", void 0)
 ], NominaController.prototype, "crearConcepto", null);
+__decorate([
+    (0, common_1.Put)('conceptos/:id'),
+    __param(0, (0, common_1.Param)('id', common_1.ParseIntPipe)),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number, Object]),
+    __metadata("design:returntype", void 0)
+], NominaController.prototype, "actualizarConcepto", null);
 __decorate([
     (0, common_1.Delete)('conceptos/:id'),
     __param(0, (0, common_1.Param)('id', common_1.ParseIntPipe)),

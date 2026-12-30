@@ -8,6 +8,7 @@ import {
   Param,
   ParseIntPipe,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { NominaService } from '../service/nomina.service';
@@ -77,6 +78,15 @@ export class NominaController {
   @Post('conceptos')
   crearConcepto(@Body() req: ConceptoNominaRequest) {
     return this.nomina.crearConcepto(req ?? {});
+  }
+
+  /** Edición de un gasto extra o descuento existente. */
+  @Put('conceptos/:id')
+  actualizarConcepto(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() req: ConceptoNominaRequest,
+  ) {
+    return this.nomina.actualizarConcepto(id, req ?? {});
   }
 
   @Delete('conceptos/:id')

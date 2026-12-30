@@ -712,6 +712,100 @@ describe('Nómina por chofer', () => {
     expect(despues.body.totalNominaUsd).toBe(240);
   });
 
+  it('edita gastos extras y descuentos y coloca el resumen primero en el PDF', async () => {
+    const extra = await request(server())
+      .post('/api/nomina/conceptos')
+      .send({
+        tipo: 'extra',
+        fecha: '2099-10-05',
+        descripcion: 'SEMANA YAIRA',
+        montoUsd: 100,
+      })
+      .expect(200);
+    const descuento = await request(server())
+      .post('/api/nomina/conceptos')
+      .send({
+        tipo: 'descuento',
+        fecha: '2099-10-06',
+        choferId: chofer1,
+        descripcion: 'Adelanto',
+        montoUsd: 20,
+      })
+      .expect(200);
+
+    await request(server())
+      .put('/api/nomina/conceptos/999999')
+      .send({ fecha: '2099-10-05', descripcion: 'X', montoUsd: 10 })
+      .expect(404);
+    await request(server())
+      .put(`/api/nomina/conceptos/${extra.body.id}`)
+      .send({ fecha: '2099-10-05', descripcion: 'X', montoUsd: 0 })
+      .expect(400);
+    await request(server())
+      .put(`/api/nomina/conceptos/${descuento.body.id}`)
+      .send({ fecha: '2099-10-06', descripcion: 'Sin chofer', montoUsd: 10 })
+      .expect(400);
+
+    const extraEditado = await request(server())
+      .put(`/api/nomina/conceptos/${extra.body.id}`)
+      .send({
+        fecha: '2099-10-07',
+        descripcion: 'SEMANA YAIRA EDITADA',
+        montoUsd: 120,
+      })
+      .expect(200);
+    expect(extraEditado.body).toMatchObject({
+      id: extra.body.id,
+      tipo: 'extra',
+      fecha: '2099-10-07',
+      descripcion: 'SEMANA YAIRA EDITADA',
+      montoUsd: 120,
+    });
+    expect(extraEditado.body.chofer).toBeUndefined();
+
+    const descuentoEditado = await request(server())
+      .put(`/api/nomina/conceptos/${descuento.body.id}`)
+      .send({
+        fecha: '2099-10-08',
+        choferId: chofer2,
+        descripcion: 'Adelanto editado',
+        montoUsd: 30,
+      })
+      .expect(200);
+    expect(descuentoEditado.body).toMatchObject({
+      id: descuento.body.id,
+      tipo: 'descuento',
+      fecha: '2099-10-08',
+      descripcion: 'Adelanto editado',
+      montoUsd: 30,
+    });
+    expect(descuentoEditado.body.chofer.id).toBe(chofer2);
+
+    const resumen = await request(server())
+      .get('/api/nomina/resumen?desde=2099-10-01&hasta=2099-10-31')
+      .expect(200);
+    expect(resumen.body.extras).toHaveLength(1);
+    expect(resumen.body.extras[0]).toMatchObject({
+      descripcion: 'SEMANA YAIRA EDITADA',
+      montoUsd: 120,
+    });
+
+    const pdf = await descargar(
+      app,
+      '/api/export/nomina?desde=2099-05-01&hasta=2099-10-31',
+    );
+    expect(pdf.status).toBe(200);
+    const texto = ((await pdfParse(pdf.buffer)).text as string).replace(/\s+/g, ' ');
+    const iResumen = texto.indexOf('PAGOS PERSONAL');
+    const iDetalle = texto.indexOf('DETALLE DE VIAJES');
+    expect(iResumen).toBeGreaterThanOrEqual(0);
+    expect(iDetalle).toBeGreaterThan(iResumen);
+    expect(texto).toContain('SEMANA YAIRA EDITADA');
+
+    await request(server()).delete(`/api/nomina/conceptos/${extra.body.id}`).expect(200);
+    await request(server()).delete(`/api/nomina/conceptos/${descuento.body.id}`).expect(200);
+  });
+
   it('excluye al chofer PRIVADO de la nómina y del resumen', async () => {
     const privado = await request(server())
       .post('/api/choferes')
