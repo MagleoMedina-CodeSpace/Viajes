@@ -1,6 +1,7 @@
 import { FiCheck, FiX } from 'react-icons/fi'
-import { calcularTotales, nombreVehiculo } from '../api/servicios.js'
+import { calcularTotales, nombreVehiculo, num } from '../api/servicios.js'
 import { money } from '../api/client.js'
+import PagoChoferPorcentaje from './PagoChoferPorcentaje.jsx'
 
 /** Formulario de un servicio especial (alta y edición). */
 export default function ServicioEspecialForm({
@@ -14,6 +15,11 @@ export default function ServicioEspecialForm({
   onCancelar,
 }) {
   const totales = calcularTotales(form)
+  const porcentajeActivo = num(form.pagoChoferPorcentaje) > 0
+  const litrosGasoil =
+    num(form.tasa) > 0 && num(form.precioLitroGasoil) > 0
+      ? num(form.gastoCombustibleBs) / num(form.tasa) / num(form.precioLitroGasoil)
+      : null
 
   return (
     <form onSubmit={onSubmit} className="form">
@@ -94,14 +100,18 @@ export default function ServicioEspecialForm({
         </label>
         <label>
           Pago chofer nuestro Bs
-          <input
-            type="number"
-            step="0.01"
-            min="0"
-            value={form.pagoChoferBs}
-            onChange={(e) => cambiar('pagoChoferBs', e.target.value)}
-            placeholder="0.00"
-          />
+          {porcentajeActivo ? (
+            <input type="text" readOnly value={money(totales.pagoChofer)} />
+          ) : (
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              value={form.pagoChoferBs}
+              onChange={(e) => cambiar('pagoChoferBs', e.target.value)}
+              placeholder="0.00"
+            />
+          )}
         </label>
         <label>
           Litros
@@ -126,6 +136,17 @@ export default function ServicioEspecialForm({
           />
         </label>
         <label>
+          Precio litro gasoil ($/L)
+          <input
+            type="number"
+            step="0.01"
+            min="0"
+            value={form.precioLitroGasoil}
+            onChange={(e) => cambiar('precioLitroGasoil', e.target.value)}
+            placeholder="1.00"
+          />
+        </label>
+        <label>
           Peajes Bs
           <input
             type="number"
@@ -133,17 +154,6 @@ export default function ServicioEspecialForm({
             min="0"
             value={form.peajesBs}
             onChange={(e) => cambiar('peajesBs', e.target.value)}
-            placeholder="0.00"
-          />
-        </label>
-        <label>
-          Caleta Bs
-          <input
-            type="number"
-            step="0.01"
-            min="0"
-            value={form.caleta}
-            onChange={(e) => cambiar('caleta', e.target.value)}
             placeholder="0.00"
           />
         </label>
@@ -158,6 +168,20 @@ export default function ServicioEspecialForm({
           />
         </label>
       </div>
+
+      <div className="pago-porcentaje-bloque">
+        <PagoChoferPorcentaje
+          activo={porcentajeActivo}
+          valor={form.pagoChoferPorcentaje}
+          onAplicar={(pct) => cambiar('pagoChoferPorcentaje', String(pct))}
+          onDesactivar={() => cambiar('pagoChoferPorcentaje', '0')}
+        />
+      </div>
+
+      <p className="gas-litro-resultado">
+        Litros equivalentes de gasoil:{' '}
+        <strong>{litrosGasoil == null ? '—' : `${money(litrosGasoil)} L`}</strong>
+      </p>
 
       <p className="resumen-total">
         <span>Total Bs gastos: {money(totales.totalBsGastos)}</span>

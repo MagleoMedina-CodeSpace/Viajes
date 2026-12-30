@@ -61,7 +61,9 @@ export class ViajeRequest {
   viaticos?: number;
   peajes?: number;
   caleta?: number;
+  precioLitroGasoil?: number;
   pagoChofer?: number;
+  pagoChoferPorcentaje?: number;
   litros?: number;
   refCombustible?: string;
   refViaticos?: string;
@@ -195,7 +197,9 @@ export class ViajeController {
     viaje.viaticos = cero(req.viaticos);
     viaje.peajes = cero(req.peajes);
     viaje.caleta = cero(req.caleta);
+    viaje.precioLitroGasoil = cero(req.precioLitroGasoil);
     viaje.pagoChofer = cero(req.pagoChofer);
+    viaje.pagoChoferPorcentaje = this.porcentajePago(req.pagoChoferPorcentaje);
     viaje.litros = cero(req.litros);
     viaje.refCombustible = referencia(req.refCombustible);
     viaje.refViaticos = referencia(req.refViaticos);
@@ -234,15 +238,18 @@ export class ViajeController {
     // pago a chofer + gastos varios).
     const tasa = viaje.tasa ?? 0;
     const montoBs = tasa === 0 ? 0 : Math.round((viaje.montoViaje ?? 0) * tasa);
-    const gastos =
+    const gastosSinPagoChofer =
       (viaje.combustible ?? 0) +
       (viaje.viaticos ?? 0) +
       (viaje.peajes ?? 0) +
       (viaje.caleta ?? 0) +
-      (viaje.pagoChofer ?? 0) +
       gastosVarios;
+    const basePagoChofer = montoBs - gastosSinPagoChofer;
+    if ((viaje.pagoChoferPorcentaje ?? 0) > 0) {
+      viaje.pagoChofer = round2((basePagoChofer * viaje.pagoChoferPorcentaje) / 100);
+    }
 
-    const totalBs = montoBs - gastos;
+    const totalBs = basePagoChofer - (viaje.pagoChofer ?? 0);
 
     viaje.totalBs = totalBs;
     viaje.totalUsd = totalBs === 0 || tasa === 0 ? 0 : round2(totalBs / tasa);
@@ -289,6 +296,16 @@ export class ViajeController {
       throw new ApiException(404, 'Titulo de viaje no encontrado');
     }
     return titulo;
+  }
+
+  private porcentajePago(valor: number | null | undefined): number {
+    if (valor === undefined || valor === null) return 0;
+    const n = Number(valor);
+    if (!Number.isFinite(n) || n === 0) return 0;
+    if (n < 1 || n > 100) {
+      throw new ApiException(400, 'El porcentaje de pago chofer debe estar entre 1 y 100');
+    }
+    return round2(n);
   }
 
   private async empresa(id: number) {

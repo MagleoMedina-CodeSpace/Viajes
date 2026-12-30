@@ -15,8 +15,8 @@ const dual = (bs, usd) =>
 const litrosCorto = (v) =>
   (Number(v) || 0).toLocaleString('es-VE', { maximumFractionDigits: 2 })
 const gasoilBsLts = (d) =>
-  Number(d.gasoilBs) || Number(d.litros)
-    ? `${money(d.gasoilBs)}/${litrosCorto(d.litros)} lts`
+  Number(d.gasoilBs)
+    ? `${money(d.gasoilBs)}/${litrosCorto(d.litrosCalculados)} lts`
     : '-'
 
 /** Resumen de nómina: una tabla por chofer en el intervalo consultado. */

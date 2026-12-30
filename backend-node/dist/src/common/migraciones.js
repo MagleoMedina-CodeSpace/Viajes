@@ -60,6 +60,26 @@ const COLUMNAS = [
         ddl: 'ALTER TABLE servicios_especiales ADD COLUMN caleta real NOT NULL DEFAULT 0',
     },
     {
+        tabla: 'viajes',
+        columna: 'precio_litro_gasoil',
+        ddl: 'ALTER TABLE viajes ADD COLUMN precio_litro_gasoil real NOT NULL DEFAULT 0',
+    },
+    {
+        tabla: 'servicios_especiales',
+        columna: 'precio_litro_gasoil',
+        ddl: 'ALTER TABLE servicios_especiales ADD COLUMN precio_litro_gasoil real NOT NULL DEFAULT 0',
+    },
+    {
+        tabla: 'viajes',
+        columna: 'pago_chofer_porcentaje',
+        ddl: 'ALTER TABLE viajes ADD COLUMN pago_chofer_porcentaje real NOT NULL DEFAULT 0',
+    },
+    {
+        tabla: 'servicios_especiales',
+        columna: 'pago_chofer_porcentaje',
+        ddl: 'ALTER TABLE servicios_especiales ADD COLUMN pago_chofer_porcentaje real NOT NULL DEFAULT 0',
+    },
+    {
         tabla: 'titulo_servicio',
         columna: 'id',
         ddl: `CREATE TABLE IF NOT EXISTS titulo_servicio (
@@ -80,10 +100,12 @@ const COLUMNAS = [
       tasa real NOT NULL DEFAULT 0,
       pago_contratado_usd real NOT NULL DEFAULT 0,
       pago_chofer_bs real NOT NULL DEFAULT 0,
+      pago_chofer_porcentaje real NOT NULL DEFAULT 0,
       litros real NOT NULL DEFAULT 0,
       gasto_combustible_bs real NOT NULL DEFAULT 0,
       peajes_bs real NOT NULL DEFAULT 0,
       caleta real NOT NULL DEFAULT 0,
+      precio_litro_gasoil real NOT NULL DEFAULT 0,
       pago_viajes_usd real NOT NULL DEFAULT 0,
       total_bs_gastos real NOT NULL DEFAULT 0,
       total_usd_gastos real NOT NULL DEFAULT 0,

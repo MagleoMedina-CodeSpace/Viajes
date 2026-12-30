@@ -205,6 +205,7 @@ describe('Nómina por chofer', () => {
             gastosVariosBs: 250,
             gastosVariosUsd: 2.5,
             litros: 10,
+            litrosCalculados: 30,
             viaticosBs: 1000,
             peajesBs: 2000,
             gasoilBs: 3000,
@@ -229,6 +230,7 @@ describe('Nómina por chofer', () => {
             titulo: 'Servicio nómina',
             gastosVarios: '',
             litros: 30,
+            litrosCalculados: 40,
             peajesBs: 1500,
             gasoilBs: 4000,
             caletaBs: 600,
@@ -337,7 +339,7 @@ describe('Nómina por chofer', () => {
         expect(normal).toBeTruthy();
         expect(normal).toContain('RUTA NORMAL');
         expect(normal?.[6]).toBe('GASTO VARIOS');
-        expect(normal?.[10]).toBe('3.000,00/10 lts');
+        expect(normal?.[10]).toBe('3.000,00/30 lts');
         expect(normal?.[11]).toContain('Bs 20.000,00 / $ 40,00');
         expect(normal?.[13]).toContain('Bs 6.250,00 / $ 62,50');
         expect(normal?.[14]).toContain('Bs 26.250,00 / $ 102,50');
@@ -355,6 +357,122 @@ describe('Nómina por chofer', () => {
         expect(planos.some((f) => f[0] === 'TOTAL GTS VIAJES' && f[3] === '84750')).toBe(true);
         expect(planos.some((f) => f[0] === 'CALETA')).toBe(false);
         expect(planos.some((f) => f[0] === 'GASTOS VARIOS' && f[3] === '250')).toBe(true);
+    });
+    it('guarda precio litro gasoil y calcula los litros con combustible Bs y tasa', async () => {
+        const viaje = await request(server())
+            .post('/api/viajes')
+            .send({
+            fechaInicio: '2099-06-10',
+            fechaFin: '2099-06-10',
+            choferId: chofer1,
+            empresaId: 1,
+            vehiculoId: 1,
+            carga: 'PRECIO LITRO VIAJE',
+            montoViaje: 100,
+            combustible: 15000,
+            litros: 0,
+            tasa: 950,
+            precioLitroGasoil: 1,
+        })
+            .expect(200);
+        expect(viaje.body.precioLitroGasoil).toBe(1);
+        const junio = await request(server())
+            .get('/api/nomina?desde=2099-06-01&hasta=2099-06-30')
+            .expect(200);
+        const detalleViaje = junio.body[0].detalle[0];
+        expect(detalleViaje.litros).toBe(0);
+        expect(detalleViaje.litrosCalculados).toBe(15.79);
+        expect(junio.body[0].gasoilLitros).toBe(0);
+        const servicio = await request(server())
+            .post('/api/servicios-especiales')
+            .send({
+            tituloServicioId: 1,
+            fecha: '2099-07-10',
+            vehiculoId: 1,
+            choferId: chofer2,
+            tasa: 100,
+            gastoCombustibleBs: 15000,
+            precioLitroGasoil: 1,
+            litros: 0,
+            pagoViajesUsd: 0,
+        })
+            .expect(200);
+        expect(servicio.body.precioLitroGasoil).toBe(1);
+        const julio = await request(server())
+            .get('/api/nomina?desde=2099-07-01&hasta=2099-07-31')
+            .expect(200);
+        expect(julio.body[0].detalle[0].litros).toBe(0);
+        expect(julio.body[0].detalle[0].litrosCalculados).toBe(150);
+        expect(julio.body[0].gasoilLitros).toBe(0);
+    });
+    it('calcula pago chofer por porcentaje en viajes y servicios y permite volver al manual', async () => {
+        const datosViaje = {
+            fechaInicio: '2099-08-10',
+            fechaFin: '2099-08-10',
+            choferId: chofer1,
+            empresaId: 1,
+            vehiculoId: 1,
+            carga: 'PORCENTAJE VIAJE',
+            montoViaje: 1000,
+            combustible: 10000,
+            viaticos: 5000,
+            peajes: 2000,
+            caleta: 1000,
+            gastos: [{ monto: 2000, descripcion: 'GASTO PORCENTAJE' }],
+            tasa: 100,
+        };
+        const viaje = await request(server())
+            .post('/api/viajes')
+            .send({ ...datosViaje, pagoChoferPorcentaje: 15.5 })
+            .expect(200);
+        expect(viaje.body.pagoChoferPorcentaje).toBe(15.5);
+        expect(viaje.body.pagoChofer).toBe(12400);
+        expect(viaje.body.totalBs).toBe(67600);
+        expect(viaje.body.totalUsd).toBe(676);
+        const manual = await request(server())
+            .put(`/api/viajes/${viaje.body.id}`)
+            .send({ ...datosViaje, pagoChoferPorcentaje: 0, pagoChofer: 3000 })
+            .expect(200);
+        expect(manual.body.pagoChoferPorcentaje).toBe(0);
+        expect(manual.body.pagoChofer).toBe(3000);
+        expect(manual.body.totalBs).toBe(77000);
+        await request(server())
+            .post('/api/viajes')
+            .send({ ...datosViaje, pagoChoferPorcentaje: 0.5 })
+            .expect(400);
+        await request(server())
+            .post('/api/viajes')
+            .send({ ...datosViaje, pagoChoferPorcentaje: 101 })
+            .expect(400);
+        const datosServicio = {
+            tituloServicioId: 1,
+            fecha: '2099-09-10',
+            vehiculoId: 1,
+            choferId: chofer2,
+            tasa: 100,
+            pagoViajesUsd: 1000,
+            pagoContratadoUsd: 200,
+            gastoCombustibleBs: 10000,
+            peajesBs: 5000,
+            caleta: 1000,
+        };
+        const servicio = await request(server())
+            .post('/api/servicios-especiales')
+            .send({ ...datosServicio, pagoChoferPorcentaje: 25.5 })
+            .expect(200);
+        expect(servicio.body.pagoChoferPorcentaje).toBe(25.5);
+        expect(servicio.body.pagoChoferBs).toBe(16320);
+        expect(servicio.body.totalBsGastos).toBe(32320);
+        expect(servicio.body.totalUsdGastos).toBe(523.2);
+        expect(servicio.body.totalMenosGastos).toBe(476.8);
+        await request(server())
+            .post('/api/servicios-especiales')
+            .send({ ...datosServicio, pagoChoferPorcentaje: 0.5 })
+            .expect(400);
+        await request(server())
+            .post('/api/servicios-especiales')
+            .send({ ...datosServicio, pagoChoferPorcentaje: 101 })
+            .expect(400);
     });
     it('devuelve el viaje y servicio completos para editarlos desde Nómina', async () => {
         const r = await request(server())

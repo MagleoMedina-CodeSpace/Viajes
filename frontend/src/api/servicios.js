@@ -14,7 +14,9 @@ export function servicioVacio(tasa = '') {
     tasa: String(tasa),
     pagoContratadoUsd: '',
     pagoChoferBs: '',
+    pagoChoferPorcentaje: '0',
     litros: '',
+    precioLitroGasoil: '1',
     gastoCombustibleBs: '',
     peajesBs: '',
     caleta: '',
@@ -22,14 +24,30 @@ export function servicioVacio(tasa = '') {
   }
 }
 
+/** Pago chofer efectivo: porcentaje si está activo; si no, el valor manual. */
+export function pagoChoferServicio(form) {
+  const pct = num(form.pagoChoferPorcentaje)
+  if (pct <= 0) return num(form.pagoChoferBs)
+  const tasa = num(form.tasa)
+  const base =
+    num(form.pagoViajesUsd) * tasa -
+    num(form.pagoContratadoUsd) * tasa -
+    num(form.gastoCombustibleBs) -
+    num(form.peajesBs) -
+    num(form.caleta)
+  return red2((base * pct) / 100)
+}
+
 /** Totales calculados (misma regla que el backend). */
 export function calcularTotales(form) {
+  const pagoChofer = pagoChoferServicio(form)
   const totalBsGastos = red2(
-    num(form.pagoChoferBs) + num(form.gastoCombustibleBs) + num(form.peajesBs) + num(form.caleta),
+    pagoChofer + num(form.gastoCombustibleBs) + num(form.peajesBs) + num(form.caleta),
   )
   const tasa = num(form.tasa)
   const totalUsdGastos = red2(num(form.pagoContratadoUsd) + (tasa > 0 ? totalBsGastos / tasa : 0))
   return {
+    pagoChofer,
     totalBsGastos,
     totalUsdGastos,
     totalMenosGastos: red2(num(form.pagoViajesUsd) - totalUsdGastos),
@@ -45,8 +63,10 @@ export function servicioPayload(form) {
     choferId: Number(form.choferId),
     tasa: num(form.tasa),
     pagoContratadoUsd: num(form.pagoContratadoUsd),
-    pagoChoferBs: num(form.pagoChoferBs),
+    pagoChoferBs: pagoChoferServicio(form),
+    pagoChoferPorcentaje: num(form.pagoChoferPorcentaje),
     litros: num(form.litros),
+    precioLitroGasoil: num(form.precioLitroGasoil),
     gastoCombustibleBs: num(form.gastoCombustibleBs),
     peajesBs: num(form.peajesBs),
     caleta: num(form.caleta),
@@ -64,7 +84,9 @@ export function servicioAForm(servicio) {
     tasa: String(servicio.tasa ?? ''),
     pagoContratadoUsd: String(servicio.pagoContratadoUsd ?? ''),
     pagoChoferBs: String(servicio.pagoChoferBs ?? ''),
+    pagoChoferPorcentaje: String(servicio.pagoChoferPorcentaje || 0),
     litros: String(servicio.litros ?? ''),
+    precioLitroGasoil: String(servicio.precioLitroGasoil || 1),
     gastoCombustibleBs: String(servicio.gastoCombustibleBs ?? ''),
     peajesBs: String(servicio.peajesBs ?? ''),
     caleta: String(servicio.caleta ?? ''),

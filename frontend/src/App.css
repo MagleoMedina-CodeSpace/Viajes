@@ -704,6 +704,28 @@
   cursor: pointer;
 }
 
+.pago-porcentaje-bloque {
+  margin-top: 12px;
+}
+
+.pago-porcentaje {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.gas-litro-resultado {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.gas-litro-resultado strong {
+  color: var(--text);
+}
+
 .nomina-tabla tr.nomina-total td {
   font-weight: 800;
   background: #f1f5f9;

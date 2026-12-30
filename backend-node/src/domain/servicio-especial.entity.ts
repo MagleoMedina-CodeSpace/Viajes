@@ -40,6 +40,10 @@ export class ServicioEspecial {
   @Column({ name: 'pago_chofer_bs', type: 'float', default: 0 })
   pagoChoferBs: number;
 
+  /** Porcentaje (1-100) para calcular pagoChoferBs; 0 = pago manual. */
+  @Column({ name: 'pago_chofer_porcentaje', type: 'float', default: 0 })
+  pagoChoferPorcentaje: number;
+
   @Column({ type: 'float', default: 0 })
   litros: number;
 
@@ -51,6 +55,10 @@ export class ServicioEspecial {
 
   @Column({ type: 'float', default: 0 })
   caleta: number;
+
+  /** Precio del litro de gasoil en $ (para cálculo visual y nómina). */
+  @Column({ name: 'precio_litro_gasoil', type: 'float', default: 0 })
+  precioLitroGasoil: number;
 
   @Column({ name: 'pago_viajes_usd', type: 'float', default: 0 })
   pagoViajesUsd: number;

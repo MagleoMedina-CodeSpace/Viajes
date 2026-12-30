@@ -30,7 +30,10 @@ export interface FilaDetalleNomina {
   gastosVarios: string;
   gastosVariosBs: number;
   gastosVariosUsd: number;
+  /** Litros extra de gasoil surtidos al camión (campo Litros). */
   litros: number;
+  /** Litros equivalentes calculados desde Gasoil Bs, tasa y precio por litro. */
+  litrosCalculados: number;
   viaticosBs: number;
   viaticosUsd: number;
   peajesBs: number;
@@ -161,6 +164,7 @@ const detalleNomina = (datos: {
   viaticosBs?: number;
   peajesBs?: number;
   gasoilBs?: number;
+  precioLitroGasoil?: number;
   caletaBs?: number;
   pagoChoferBs?: number;
   tasa?: number;
@@ -168,10 +172,13 @@ const detalleNomina = (datos: {
 }): FilaDetalleNomina => {
   const tasa = num(datos.tasa);
   const tasaReferencial = num(datos.tasaReferencial);
-  const litros = num(datos.litros);
   const viaticosBs = round2(num(datos.viaticosBs));
   const peajesBs = round2(num(datos.peajesBs));
   const gasoilBs = round2(num(datos.gasoilBs));
+  const precioLitroGasoil = num(datos.precioLitroGasoil) || 1;
+  const litros = round2(num(datos.litros));
+  const litrosCalculados =
+    tasa > 0 ? round2(gasoilBs / tasa / precioLitroGasoil) : 0;
   const gastosVariosBs = round2(num(datos.gastosVariosBs));
   const caletaBs = round2(num(datos.caletaBs));
   const pagoChoferRegistradoBs = round2(num(datos.pagoChoferBs));
@@ -203,7 +210,8 @@ const detalleNomina = (datos: {
     gastosVarios: datos.gastosVarios?.trim() ?? '',
     gastosVariosBs,
     gastosVariosUsd,
-    litros: round2(litros),
+    litros,
+    litrosCalculados,
     viaticosBs,
     viaticosUsd,
     peajesBs,
@@ -290,6 +298,7 @@ export function resumirNomina(
         viaticosBs: num(v.viaticos),
         peajesBs: num(v.peajes),
         gasoilBs: num(v.combustible),
+        precioLitroGasoil: num(v.precioLitroGasoil),
         caletaBs: num(v.caleta),
         pagoChoferBs: num(v.pagoChofer),
         tasa: num(v.tasa),
@@ -313,6 +322,7 @@ export function resumirNomina(
         litros: num(s.litros),
         peajesBs: num(s.peajesBs),
         gasoilBs: num(s.gastoCombustibleBs),
+        precioLitroGasoil: num(s.precioLitroGasoil),
         caletaBs: num(s.caleta),
         pagoChoferBs: num(s.pagoChoferBs),
         tasa: num(s.tasa),
@@ -698,10 +708,9 @@ export class NominaService {
       const litrosCorto = (v: number) =>
         Number(v || 0).toLocaleString('es-VE', { maximumFractionDigits: 2 });
       for (const d of f.detalle) {
-        const gasoilBsLts =
-          d.gasoilBs || d.litros
-            ? `${formatearDinero(d.gasoilBs)}/${litrosCorto(d.litros)} lts`
-            : '-';
+        const gasoilBsLts = d.gasoilBs
+          ? `${formatearDinero(d.gasoilBs)}/${litrosCorto(d.litrosCalculados)} lts`
+          : '-';
         fila([
           d.origen,
           d.titulo || '—',

@@ -33,10 +33,12 @@ class ServicioEspecialRequest {
     tasa;
     pagoContratadoUsd;
     pagoChoferBs;
+    pagoChoferPorcentaje;
     litros;
     gastoCombustibleBs;
     peajesBs;
     caleta;
+    precioLitroGasoil;
     pagoViajesUsd;
 }
 exports.ServicioEspecialRequest = ServicioEspecialRequest;
@@ -76,6 +78,11 @@ __decorate([
 ], ServicioEspecialRequest.prototype, "pagoChoferBs", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsNumber)({}, { message: 'El porcentaje de pago chofer debe ser numérico' }),
+    __metadata("design:type", Number)
+], ServicioEspecialRequest.prototype, "pagoChoferPorcentaje", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsNumber)({}, { message: 'Los litros deben ser numéricos' }),
     __metadata("design:type", Number)
 ], ServicioEspecialRequest.prototype, "litros", void 0);
@@ -94,6 +101,11 @@ __decorate([
     (0, class_validator_1.IsNumber)({}, { message: 'La caleta debe ser numérica' }),
     __metadata("design:type", Number)
 ], ServicioEspecialRequest.prototype, "caleta", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsNumber)({}, { message: 'El precio por litro de gasoil debe ser numérico' }),
+    __metadata("design:type", Number)
+], ServicioEspecialRequest.prototype, "precioLitroGasoil", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsNumber)({}, { message: 'El pago de viajes debe ser numérico' }),
@@ -180,6 +192,15 @@ let ServicioEspecialController = class ServicioEspecialController {
         }
         if (req.pagoChoferBs !== undefined)
             servicio.pagoChoferBs = Number(req.pagoChoferBs) || 0;
+        if (req.pagoChoferPorcentaje !== undefined) {
+            const pct = Number(req.pagoChoferPorcentaje);
+            if (pct !== 0 && (!Number.isFinite(pct) || pct < 1 || pct > 100)) {
+                throw new api_exception_1.ApiValidationException({
+                    pagoChoferPorcentaje: 'El porcentaje debe estar entre 1 y 100',
+                });
+            }
+            servicio.pagoChoferPorcentaje = pct === 0 ? 0 : Math.round((pct + Number.EPSILON) * 100) / 100;
+        }
         if (req.litros !== undefined)
             servicio.litros = Number(req.litros) || 0;
         if (req.gastoCombustibleBs !== undefined) {
@@ -189,8 +210,20 @@ let ServicioEspecialController = class ServicioEspecialController {
             servicio.peajesBs = Number(req.peajesBs) || 0;
         if (req.caleta !== undefined)
             servicio.caleta = Number(req.caleta) || 0;
+        if (req.precioLitroGasoil !== undefined) {
+            servicio.precioLitroGasoil = Number(req.precioLitroGasoil) || 0;
+        }
         if (req.pagoViajesUsd !== undefined) {
             servicio.pagoViajesUsd = Number(req.pagoViajesUsd) || 0;
+        }
+        if ((servicio.pagoChoferPorcentaje ?? 0) > 0) {
+            const tasa = servicio.tasa ?? 0;
+            const baseBs = servicio.pagoViajesUsd * tasa -
+                servicio.pagoContratadoUsd * tasa -
+                servicio.gastoCombustibleBs -
+                servicio.peajesBs -
+                (servicio.caleta ?? 0);
+            servicio.pagoChoferBs = (0, dates_1.round2)((baseBs * servicio.pagoChoferPorcentaje) / 100);
         }
         const totales = (0, servicios_especiales_builder_1.calcularTotales)(servicio);
         servicio.totalBsGastos = totales.totalBsGastos;

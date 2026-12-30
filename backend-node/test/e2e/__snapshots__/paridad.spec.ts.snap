@@ -1012,7 +1012,9 @@ exports[`backend Node viajes actualizar-reemplaza-gastos 1`] = `
     "litros": 0,
     "montoViaje": 100,
     "pagoChofer": 50,
+    "pagoChoferPorcentaje": 0,
     "peajes": 5,
+    "precioLitroGasoil": 0,
     "puntoLlegada": {
       "id": 2,
       "nombre": "FERROMINERA",
@@ -1074,7 +1076,9 @@ exports[`backend Node viajes crear-con-gastos 1`] = `
     "litros": 0,
     "montoViaje": 100,
     "pagoChofer": 50,
+    "pagoChoferPorcentaje": 0,
     "peajes": 5,
+    "precioLitroGasoil": 0,
     "puntoLlegada": {
       "id": 2,
       "nombre": "FERROMINERA",
@@ -1160,7 +1164,9 @@ exports[`backend Node viajes filtrar-empresa 1`] = `
       "litros": 0,
       "montoViaje": 100,
       "pagoChofer": 100,
+      "pagoChoferPorcentaje": 0,
       "peajes": 30,
+      "precioLitroGasoil": 0,
       "puntoLlegada": {
         "id": 2,
         "nombre": "FERROMINERA",
@@ -1218,7 +1224,9 @@ exports[`backend Node viajes filtrar-empresa-fechas 1`] = `
       "litros": 0,
       "montoViaje": 100,
       "pagoChofer": 100,
+      "pagoChoferPorcentaje": 0,
       "peajes": 30,
+      "precioLitroGasoil": 0,
       "puntoLlegada": {
         "id": 2,
         "nombre": "FERROMINERA",
@@ -1276,7 +1284,9 @@ exports[`backend Node viajes filtrar-fechas 1`] = `
       "litros": 0,
       "montoViaje": 100,
       "pagoChofer": 100,
+      "pagoChoferPorcentaje": 0,
       "peajes": 30,
+      "precioLitroGasoil": 0,
       "puntoLlegada": {
         "id": 2,
         "nombre": "FERROMINERA",
@@ -1315,7 +1325,9 @@ exports[`backend Node viajes filtrar-fechas 1`] = `
       "litros": 0,
       "montoViaje": 280,
       "pagoChofer": 5000,
+      "pagoChoferPorcentaje": 0,
       "peajes": 10000,
+      "precioLitroGasoil": 0,
       "puntoLlegada": {
         "id": 1,
         "nombre": "CABELUM",
@@ -1383,7 +1395,9 @@ exports[`backend Node viajes listar 1`] = `
       "litros": 0,
       "montoViaje": 100,
       "pagoChofer": 100,
+      "pagoChoferPorcentaje": 0,
       "peajes": 30,
+      "precioLitroGasoil": 0,
       "puntoLlegada": {
         "id": 2,
         "nombre": "FERROMINERA",
@@ -1422,7 +1436,9 @@ exports[`backend Node viajes listar 1`] = `
       "litros": 0,
       "montoViaje": 280,
       "pagoChofer": 5000,
+      "pagoChoferPorcentaje": 0,
       "peajes": 10000,
+      "precioLitroGasoil": 0,
       "puntoLlegada": {
         "id": 1,
         "nombre": "CABELUM",
@@ -1480,7 +1496,9 @@ exports[`backend Node viajes listar-final 1`] = `
       "litros": 0,
       "montoViaje": 100,
       "pagoChofer": 50,
+      "pagoChoferPorcentaje": 0,
       "peajes": 5,
+      "precioLitroGasoil": 0,
       "puntoLlegada": {
         "id": 2,
         "nombre": "FERROMINERA",

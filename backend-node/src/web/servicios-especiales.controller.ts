@@ -18,7 +18,7 @@ import { TituloServicioRepository } from '../repo/titulo-servicio.repository';
 import { VehiculoRepository } from '../repo/vehiculo.repository';
 import { ChoferRepository } from '../repo/chofer.repository';
 import { servicioEspecialJson } from '../common/serialize';
-import { dateOnlyToMillis } from '../common/dates';
+import { dateOnlyToMillis, round2 } from '../common/dates';
 import { calcularTotales } from '../service/servicios-especiales.builder';
 import { ApiException, ApiValidationException } from './api-exception';
 
@@ -54,6 +54,10 @@ export class ServicioEspecialRequest {
   pagoChoferBs?: number;
 
   @IsOptional()
+  @IsNumber({}, { message: 'El porcentaje de pago chofer debe ser numérico' })
+  pagoChoferPorcentaje?: number;
+
+  @IsOptional()
   @IsNumber({}, { message: 'Los litros deben ser numéricos' })
   litros?: number;
 
@@ -68,6 +72,10 @@ export class ServicioEspecialRequest {
   @IsOptional()
   @IsNumber({}, { message: 'La caleta debe ser numérica' })
   caleta?: number;
+
+  @IsOptional()
+  @IsNumber({}, { message: 'El precio por litro de gasoil debe ser numérico' })
+  precioLitroGasoil?: number;
 
   @IsOptional()
   @IsNumber({}, { message: 'El pago de viajes debe ser numérico' })
@@ -164,14 +172,37 @@ export class ServicioEspecialController {
       servicio.pagoContratadoUsd = Number(req.pagoContratadoUsd) || 0;
     }
     if (req.pagoChoferBs !== undefined) servicio.pagoChoferBs = Number(req.pagoChoferBs) || 0;
+    if (req.pagoChoferPorcentaje !== undefined) {
+      const pct = Number(req.pagoChoferPorcentaje);
+      if (pct !== 0 && (!Number.isFinite(pct) || pct < 1 || pct > 100)) {
+        throw new ApiValidationException({
+          pagoChoferPorcentaje: 'El porcentaje debe estar entre 1 y 100',
+        });
+      }
+      servicio.pagoChoferPorcentaje = pct === 0 ? 0 : Math.round((pct + Number.EPSILON) * 100) / 100;
+    }
     if (req.litros !== undefined) servicio.litros = Number(req.litros) || 0;
     if (req.gastoCombustibleBs !== undefined) {
       servicio.gastoCombustibleBs = Number(req.gastoCombustibleBs) || 0;
     }
     if (req.peajesBs !== undefined) servicio.peajesBs = Number(req.peajesBs) || 0;
     if (req.caleta !== undefined) servicio.caleta = Number(req.caleta) || 0;
+    if (req.precioLitroGasoil !== undefined) {
+      servicio.precioLitroGasoil = Number(req.precioLitroGasoil) || 0;
+    }
     if (req.pagoViajesUsd !== undefined) {
       servicio.pagoViajesUsd = Number(req.pagoViajesUsd) || 0;
+    }
+
+    if ((servicio.pagoChoferPorcentaje ?? 0) > 0) {
+      const tasa = servicio.tasa ?? 0;
+      const baseBs =
+        servicio.pagoViajesUsd * tasa -
+        servicio.pagoContratadoUsd * tasa -
+        servicio.gastoCombustibleBs -
+        servicio.peajesBs -
+        (servicio.caleta ?? 0);
+      servicio.pagoChoferBs = round2((baseBs * servicio.pagoChoferPorcentaje) / 100);
     }
 
     const totales = calcularTotales(servicio);

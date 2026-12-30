@@ -24,10 +24,12 @@ let ServicioEspecial = class ServicioEspecial {
     tasa;
     pagoContratadoUsd;
     pagoChoferBs;
+    pagoChoferPorcentaje;
     litros;
     gastoCombustibleBs;
     peajesBs;
     caleta;
+    precioLitroGasoil;
     pagoViajesUsd;
     totalBsGastos;
     totalUsdGastos;
@@ -70,6 +72,10 @@ __decorate([
     __metadata("design:type", Number)
 ], ServicioEspecial.prototype, "pagoChoferBs", void 0);
 __decorate([
+    (0, typeorm_1.Column)({ name: 'pago_chofer_porcentaje', type: 'float', default: 0 }),
+    __metadata("design:type", Number)
+], ServicioEspecial.prototype, "pagoChoferPorcentaje", void 0);
+__decorate([
     (0, typeorm_1.Column)({ type: 'float', default: 0 }),
     __metadata("design:type", Number)
 ], ServicioEspecial.prototype, "litros", void 0);
@@ -85,6 +91,10 @@ __decorate([
     (0, typeorm_1.Column)({ type: 'float', default: 0 }),
     __metadata("design:type", Number)
 ], ServicioEspecial.prototype, "caleta", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ name: 'precio_litro_gasoil', type: 'float', default: 0 }),
+    __metadata("design:type", Number)
+], ServicioEspecial.prototype, "precioLitroGasoil", void 0);
 __decorate([
     (0, typeorm_1.Column)({ name: 'pago_viajes_usd', type: 'float', default: 0 }),
     __metadata("design:type", Number)

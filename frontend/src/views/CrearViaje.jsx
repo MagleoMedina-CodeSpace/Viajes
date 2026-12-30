@@ -5,6 +5,7 @@ import { red2 } from '../api/gastos.js'
 import ChipsInput from '../components/ChipsInput.jsx'
 import Confirmar from '../components/Confirmar.jsx'
 import Modal from '../components/Modal.jsx'
+import PagoChoferPorcentaje from '../components/PagoChoferPorcentaje.jsx'
 import { useFocoFormulario } from '../utils/enter-navega.js'
 
 const VACIO = {
@@ -26,8 +27,10 @@ const VACIO = {
   refPeajes: '',
   caleta: '',
   pagoChofer: '',
+  pagoChoferPorcentaje: '0',
   refPagoChofer: '',
   litros: '',
+  precioLitroGasoil: '1',
   gastos: [],
   tasa: '',
   recorrido: '',
@@ -67,8 +70,10 @@ function desdeViaje(viaje) {
     refPeajes: aTexto(viaje.refPeajes),
     caleta: aTexto(viaje.caleta),
     pagoChofer: aTexto(viaje.pagoChofer),
+    pagoChoferPorcentaje: String(viaje.pagoChoferPorcentaje || 0),
     refPagoChofer: aTexto(viaje.refPagoChofer),
     litros: aTexto(viaje.litros),
+    precioLitroGasoil: String(viaje.precioLitroGasoil || 1),
     gastos: (viaje.gastos || []).map((g) => ({
       monto: aTexto(g.monto),
       descripcion: g.descripcion ?? '',
@@ -172,19 +177,29 @@ export default function CrearViaje({ viaje, onGuardado, personalizado = false, e
   }
 
   // El viaje personalizado no registra viáticos: no se descuentan.
-  const gastosBs =
+  const gastosSinPagoChofer =
     numero(form.combustible) +
     (personalizado ? 0 : numero(form.viaticos)) +
     numero(form.peajes) +
-    numero(form.caleta) +
-    numero(form.pagoChofer)
+    numero(form.caleta)
   const gastosVarios = (form.gastos || []).reduce((suma, g) => suma + numero(g.monto), 0)
   const tasa = numero(form.tasa)
+  const precioLitroGasoil = numero(form.precioLitroGasoil)
+  const litrosGasoil =
+    tasa > 0 && precioLitroGasoil > 0
+      ? numero(form.combustible) / tasa / precioLitroGasoil
+      : null
   // El monto del viaje se digita en $ y se multiplica por la tasa para obtener Bs.
   const montoBs = numero(form.montoViaje) * tasa
-  // Total = (monto del viaje $ x tasa) - gastos (combustible, viáticos, peajes,
-  // pago a chofer y gastos varios).
-  const totalBs = montoBs - (gastosBs + gastosVarios)
+  // Base = (monto del viaje $ x tasa) - gastos, sin pago chofer.
+  const basePagoChofer = montoBs - (gastosSinPagoChofer + gastosVarios)
+  const porcentajePagoChofer = numero(form.pagoChoferPorcentaje)
+  const pagoChoferPorcentajeActivo = porcentajePagoChofer > 0
+  const pagoChofer = pagoChoferPorcentajeActivo
+    ? red2((basePagoChofer * porcentajePagoChofer) / 100)
+    : numero(form.pagoChofer)
+  // Total = base - pago chofer.
+  const totalBs = basePagoChofer - pagoChofer
   const totalUsd = tasa > 0 ? totalBs / tasa : 0
 
   const sucio =
@@ -283,9 +298,11 @@ export default function CrearViaje({ viaje, onGuardado, personalizado = false, e
       peajes: numero(form.peajes),
       refPeajes: form.refPeajes.trim(),
       caleta: numero(form.caleta),
-      pagoChofer: numero(form.pagoChofer),
+      pagoChofer: pagoChofer,
+      pagoChoferPorcentaje: porcentajePagoChofer,
       refPagoChofer: form.refPagoChofer.trim(),
       litros: numero(form.litros),
+      precioLitroGasoil: precioLitroGasoil,
       gastos: (form.gastos || [])
         .filter((g) => numero(g.monto) > 0 || g.descripcion.trim())
         .map((g) => ({ monto: numero(g.monto), descripcion: g.descripcion.trim() })),
@@ -591,13 +608,17 @@ export default function CrearViaje({ viaje, onGuardado, personalizado = false, e
               </label>
               <label>
                 Pago a choferes (Bs)
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={form.pagoChofer}
-                  onChange={(e) => set('pagoChofer', e.target.value)}
-                />
+                {pagoChoferPorcentajeActivo ? (
+                  <input type="text" readOnly value={money(pagoChofer)} />
+                ) : (
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={form.pagoChofer}
+                    onChange={(e) => set('pagoChofer', e.target.value)}
+                  />
+                )}
               </label>
               <label>
                 Ref. pago a choferes
@@ -629,7 +650,31 @@ export default function CrearViaje({ viaje, onGuardado, personalizado = false, e
                   onChange={(e) => set('tasa', e.target.value)}
                 />
               </label>
+              <label>
+                Precio litro gasoil ($/L)
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={form.precioLitroGasoil}
+                  onChange={(e) => set('precioLitroGasoil', e.target.value)}
+                />
+              </label>
             </div>
+
+            <div className="pago-porcentaje-bloque">
+              <PagoChoferPorcentaje
+                activo={pagoChoferPorcentajeActivo}
+                valor={form.pagoChoferPorcentaje}
+                onAplicar={(pct) => set('pagoChoferPorcentaje', String(pct))}
+                onDesactivar={() => set('pagoChoferPorcentaje', '0')}
+              />
+            </div>
+
+            <p className="gas-litro-resultado">
+              Litros equivalentes de gasoil:{' '}
+              <strong>{litrosGasoil == null ? '—' : `${money(litrosGasoil)} L`}</strong>
+            </p>
 
             <div className="gastos-varios">
               <div className="gastos-cab">
@@ -681,7 +726,7 @@ export default function CrearViaje({ viaje, onGuardado, personalizado = false, e
 
           <section className="tarjeta resumen">
             <h2>Resumen</h2>
-            <p className="ayuda">Total = (monto del viaje $ × tasa) − todos los gastos.</p>
+            <p className="ayuda">Total = (monto del viaje $ × tasa) − todos los gastos − pago chofer.</p>
             <div className="fila-total">
               <span>Monto del viaje × tasa</span>
               <strong>{money(montoBs)} Bs</strong>
@@ -689,14 +734,25 @@ export default function CrearViaje({ viaje, onGuardado, personalizado = false, e
             <div className="fila-total">
               <span>
                 {personalizado
-                  ? 'Combustible + Peajes + Pago a choferes (se resta)'
-                  : 'Combustible + Viáticos + Peajes + Pago a choferes (se resta)'}
+                  ? 'Combustible + Peajes + Caleta (se resta)'
+                  : 'Combustible + Viáticos + Peajes + Caleta (se resta)'}
               </span>
-              <strong>− {money(gastosBs)} Bs</strong>
+              <strong>− {money(gastosSinPagoChofer)} Bs</strong>
             </div>
             <div className="fila-total">
               <span>Gastos varios (se restan)</span>
               <strong>− {money(gastosVarios)} Bs</strong>
+            </div>
+            <div className="fila-total">
+              <span>Base para pago chofer</span>
+              <strong>{money(basePagoChofer)} Bs</strong>
+            </div>
+            <div className="fila-total">
+              <span>
+                Pago a choferes
+                {pagoChoferPorcentajeActivo ? ` (${money(porcentajePagoChofer)}%)` : ''} (se resta)
+              </span>
+              <strong>− {money(pagoChofer)} Bs</strong>
             </div>
             <div className="fila-total">
               <span>Tasa del día</span>

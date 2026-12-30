@@ -74,8 +74,16 @@ export class Viaje {
   @Column({ type: 'float', default: 0 })
   caleta: number;
 
+  /** Precio del litro de gasoil en $ (solo para cálculo visual y nómina). */
+  @Column({ name: 'precio_litro_gasoil', type: 'float', default: 0 })
+  precioLitroGasoil: number;
+
   @Column({ name: 'pago_chofer', type: 'float', nullable: true })
   pagoChofer?: number;
+
+  /** Porcentaje (1-100) para calcular pagoChofer; 0 = pago manual. */
+  @Column({ name: 'pago_chofer_porcentaje', type: 'float', default: 0 })
+  pagoChoferPorcentaje: number;
 
   @Column({ type: 'float', nullable: true, default: 0 })
   litros?: number;

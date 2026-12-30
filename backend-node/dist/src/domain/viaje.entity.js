@@ -35,7 +35,9 @@ let Viaje = class Viaje {
     viaticos;
     peajes;
     caleta;
+    precioLitroGasoil;
     pagoChofer;
+    pagoChoferPorcentaje;
     litros;
     refCombustible;
     refViaticos;
@@ -118,9 +120,17 @@ __decorate([
     __metadata("design:type", Number)
 ], Viaje.prototype, "caleta", void 0);
 __decorate([
+    (0, typeorm_1.Column)({ name: 'precio_litro_gasoil', type: 'float', default: 0 }),
+    __metadata("design:type", Number)
+], Viaje.prototype, "precioLitroGasoil", void 0);
+__decorate([
     (0, typeorm_1.Column)({ name: 'pago_chofer', type: 'float', nullable: true }),
     __metadata("design:type", Number)
 ], Viaje.prototype, "pagoChofer", void 0);
+__decorate([
+    (0, typeorm_1.Column)({ name: 'pago_chofer_porcentaje', type: 'float', default: 0 }),
+    __metadata("design:type", Number)
+], Viaje.prototype, "pagoChoferPorcentaje", void 0);
 __decorate([
     (0, typeorm_1.Column)({ type: 'float', nullable: true, default: 0 }),
     __metadata("design:type", Number)

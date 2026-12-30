@@ -117,10 +117,12 @@ const agregarFechas = (g, inicio, fin) => {
 const detalleNomina = (datos) => {
     const tasa = num(datos.tasa);
     const tasaReferencial = num(datos.tasaReferencial);
-    const litros = num(datos.litros);
     const viaticosBs = (0, dates_1.round2)(num(datos.viaticosBs));
     const peajesBs = (0, dates_1.round2)(num(datos.peajesBs));
     const gasoilBs = (0, dates_1.round2)(num(datos.gasoilBs));
+    const precioLitroGasoil = num(datos.precioLitroGasoil) || 1;
+    const litros = (0, dates_1.round2)(num(datos.litros));
+    const litrosCalculados = tasa > 0 ? (0, dates_1.round2)(gasoilBs / tasa / precioLitroGasoil) : 0;
     const gastosVariosBs = (0, dates_1.round2)(num(datos.gastosVariosBs));
     const caletaBs = (0, dates_1.round2)(num(datos.caletaBs));
     const pagoChoferRegistradoBs = (0, dates_1.round2)(num(datos.pagoChoferBs));
@@ -147,7 +149,8 @@ const detalleNomina = (datos) => {
         gastosVarios: datos.gastosVarios?.trim() ?? '',
         gastosVariosBs,
         gastosVariosUsd,
-        litros: (0, dates_1.round2)(litros),
+        litros,
+        litrosCalculados,
         viaticosBs,
         viaticosUsd,
         peajesBs,
@@ -219,6 +222,7 @@ function resumirNomina(viajes, servicios, tasaReferencial = 0) {
             viaticosBs: num(v.viaticos),
             peajesBs: num(v.peajes),
             gasoilBs: num(v.combustible),
+            precioLitroGasoil: num(v.precioLitroGasoil),
             caletaBs: num(v.caleta),
             pagoChoferBs: num(v.pagoChofer),
             tasa: num(v.tasa),
@@ -238,6 +242,7 @@ function resumirNomina(viajes, servicios, tasaReferencial = 0) {
             litros: num(s.litros),
             peajesBs: num(s.peajesBs),
             gasoilBs: num(s.gastoCombustibleBs),
+            precioLitroGasoil: num(s.precioLitroGasoil),
             caletaBs: num(s.caleta),
             pagoChoferBs: num(s.pagoChoferBs),
             tasa: num(s.tasa),
@@ -565,8 +570,8 @@ let NominaService = class NominaService {
             const dualExcel = (bs, usd) => bs || usd ? `Bs ${(0, gastos_seccion_builder_1.formatearDinero)(bs)} / $ ${(0, gastos_seccion_builder_1.formatearDinero)(usd)}` : '-';
             const litrosCorto = (v) => Number(v || 0).toLocaleString('es-VE', { maximumFractionDigits: 2 });
             for (const d of f.detalle) {
-                const gasoilBsLts = d.gasoilBs || d.litros
-                    ? `${(0, gastos_seccion_builder_1.formatearDinero)(d.gasoilBs)}/${litrosCorto(d.litros)} lts`
+                const gasoilBsLts = d.gasoilBs
+                    ? `${(0, gastos_seccion_builder_1.formatearDinero)(d.gasoilBs)}/${litrosCorto(d.litrosCalculados)} lts`
                     : '-';
                 fila([
                     d.origen,
