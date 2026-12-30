@@ -84,6 +84,13 @@ const esc = (valor: string | null | undefined): string => {
 const nombreChofer = (v: Viaje) => `${v.chofer?.nombre ?? ''} ${v.chofer?.apellido ?? ''}`.trim();
 const nombreEmpresa = (v: Viaje) => (v.empresa ? v.empresa.nombre : 'Sin empresa');
 const sumaGastos = (v: Viaje) => (v.gastos ?? []).reduce((acc, g) => acc + nulo(g.monto), 0);
+/** Litros equivalentes de gasoil: combustible Bs / tasa / precio por litro. */
+const litrosGasoil = (v: Viaje): number => {
+  const tasa = nulo(v.tasa);
+  if (tasa <= 0) return 0;
+  const precioLitro = nulo(v.precioLitroGasoil) || 1;
+  return round2(nulo(v.combustible) / tasa / precioLitro);
+};
 /** Gastos del viaje en $: combustible, peajes, pago chofer y gastos varios (Bs / tasa). */
 const gastosUsd = (v: Viaje) =>
   enUsd(
@@ -535,7 +542,7 @@ export function htmlViajes(viajes: Viaje[], opts: OpcionesViajes = {}): string {
           <td class="num">${dualPdf(v.combustible, v.tasa)}</td>${celdaViaticos}
           <td class="num">${dualPdf(v.peajes, v.tasa)}</td>
           <td class="num">${dualPdf(v.pagoChofer, v.tasa)}</td>
-          <td class="num">${money(nulo(v.litros))}</td>
+          <td class="num">${money(litrosGasoil(v))}</td>
           <td class="num">${dualPdf(sumaGastos(v), v.tasa)}</td>
           <td class="num">${dualPdf(v.totalBs, v.tasa)}</td>
           <td class="num">${money(nulo(v.tasa))}</td>
@@ -736,7 +743,7 @@ export class ExportService {
         fila.getCell(10).value = dual(v.viaticos, v.tasa);
         fila.getCell(11).value = dual(v.peajes, v.tasa);
         fila.getCell(12).value = dual(v.pagoChofer, v.tasa);
-        this.numero(fila.getCell(13), v.litros);
+        this.numero(fila.getCell(13), litrosGasoil(v));
         fila.getCell(14).value = dual(sumaGastos(v), v.tasa);
         fila.getCell(15).value = dual(v.totalBs, v.tasa);
         this.numero(fila.getCell(16), v.tasa);
@@ -934,7 +941,7 @@ class Sumas {
     this.peajes += nulo(v.peajes);
     this.pagoChofer += nulo(v.pagoChofer);
     this.gastos += gastosVarios;
-    this.litros += nulo(v.litros);
+    this.litros += litrosGasoil(v);
     this.totalBs += nulo(v.totalBs);
 
     this.combustibleUsd += enUsd(v.combustible, tasa);

@@ -172,7 +172,7 @@ describe('Nómina por chofer', () => {
             viaticosUsd: 10,
             peajesBs: 4500,
             peajesUsd: 40,
-            gasoilLitros: 60,
+            gasoilLitros: 80,
             gasoilBs: 9000,
             gasoilUsd: 80,
             gastosVariosBs: 250,
@@ -250,7 +250,7 @@ describe('Nómina por chofer', () => {
         const dos = r.body.find((f) => f.choferId === chofer2);
         expect(dos).toMatchObject({
             viajes: 1,
-            gasoilLitros: 5,
+            gasoilLitros: 20,
             gasoilBs: 1000,
             gasoilUsd: 20,
             peajesBs: 500,
@@ -382,7 +382,7 @@ describe('Nómina por chofer', () => {
         const detalleViaje = junio.body[0].detalle[0];
         expect(detalleViaje.litros).toBe(0);
         expect(detalleViaje.litrosCalculados).toBe(15.79);
-        expect(junio.body[0].gasoilLitros).toBe(0);
+        expect(junio.body[0].gasoilLitros).toBe(15.79);
         const servicio = await request(server())
             .post('/api/servicios-especiales')
             .send({
@@ -403,7 +403,7 @@ describe('Nómina por chofer', () => {
             .expect(200);
         expect(julio.body[0].detalle[0].litros).toBe(0);
         expect(julio.body[0].detalle[0].litrosCalculados).toBe(150);
-        expect(julio.body[0].gasoilLitros).toBe(0);
+        expect(julio.body[0].gasoilLitros).toBe(150);
     });
     it('calcula pago chofer por porcentaje en viajes y servicios y permite volver al manual', async () => {
         const datosViaje = {

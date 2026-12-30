@@ -16,6 +16,12 @@ export default function ServicioEspecialForm({
 }) {
   const totales = calcularTotales(form)
   const porcentajeActivo = num(form.pagoChoferPorcentaje) > 0
+  const vehiculosOrdenados = [...vehiculos].sort((a, b) =>
+    nombreVehiculo(a).localeCompare(nombreVehiculo(b), 'es', {
+      sensitivity: 'base',
+      numeric: true,
+    }),
+  )
   const litrosGasoil =
     num(form.tasa) > 0 && num(form.precioLitroGasoil) > 0
       ? num(form.gastoCombustibleBs) / num(form.tasa) / num(form.precioLitroGasoil)
@@ -56,7 +62,7 @@ export default function ServicioEspecialForm({
             required
           >
             <option value="">Seleccione...</option>
-            {vehiculos.map((v) => (
+            {vehiculosOrdenados.map((v) => (
               <option key={v.id} value={v.id}>
                 {nombreVehiculo(v)}
               </option>

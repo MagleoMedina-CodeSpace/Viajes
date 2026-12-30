@@ -49,6 +49,19 @@ function conElegido(lista, elegido) {
   return [...lista, elegido]
 }
 
+const textoVehiculo = (v) =>
+  [v?.marca, v?.modelo, v?.placa].filter(Boolean).join(' ')
+
+/** Lista de vehículos ordenada alfabéticamente por marca, modelo y placa. */
+function ordenarVehiculos(lista) {
+  return [...lista].sort((a, b) =>
+    textoVehiculo(a).localeCompare(textoVehiculo(b), 'es', {
+      sensitivity: 'base',
+      numeric: true,
+    }),
+  )
+}
+
 /** Estado inicial a partir del viaje en edición. El padre remonta con `key`. */
 function desdeViaje(viaje) {
   return {
@@ -125,7 +138,7 @@ export default function CrearViaje({ viaje, onGuardado, personalizado = false, e
         setChoferes(conElegido(c, viaje?.chofer))
         setEmpresas(conElegido(e, viaje?.empresa))
         setPuntos(conElegido(conElegido(p, viaje?.puntoSalida), viaje?.puntoLlegada))
-        setVehiculos(conElegido(vh, viaje?.vehiculo))
+        setVehiculos(ordenarVehiculos(conElegido(vh, viaje?.vehiculo)))
         setRecorridos(r)
         if (personalizado) setTitulos(conElegido(tv ?? [], viaje?.tituloViaje))
         if (t?.valor != null) {

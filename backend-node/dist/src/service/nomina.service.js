@@ -196,7 +196,7 @@ const sumarDetalle = (g, d) => {
     g.viaticosUsd += d.viaticosUsd;
     g.peajesBs += d.peajesBs;
     g.peajesUsd += d.peajesUsd;
-    g.gasoilLitros += d.litros;
+    g.gasoilLitros += d.litrosCalculados;
     g.gasoilBs += d.gasoilBs;
     g.gasoilUsd += d.gasoilUsd;
     g.gastosVariosBs += d.gastosVariosBs;

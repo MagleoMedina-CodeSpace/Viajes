@@ -132,13 +132,23 @@ describe('Nuevas funcionalidades (plan de accion)', () => {
             expect(lista.body.length).toBeGreaterThan(0);
             expect(lista.body.every((v) => typeof v.litros === 'number')).toBe(true);
         });
-        it('el PDF incluye columna LITROS y su sumatoria', async () => {
-            await request(server()).post('/api/viajes').send(viajeBase({ litros: 4242 })).expect(200);
+        it('el PDF incluye columna LITROS con la sumatoria de Gasoil Bs/Lts', async () => {
+            await request(server())
+                .post('/api/viajes')
+                .send(viajeBase({
+                litros: 4242,
+                combustible: 50000,
+                tasa: 100,
+                precioLitroGasoil: 1,
+            }))
+                .expect(200);
             const r = await descargar(app, '/api/export/pdf');
             const { text } = await pdfParse(r.buffer);
             const plano = text.replace(/\s+/g, '');
             expect(plano.toUpperCase()).toContain('LITROS');
-            expect(plano).toContain('4.242,00');
+            expect(plano).not.toContain('4.242,00');
+            expect(plano).toContain('0,10');
+            expect(plano).toContain('500,00');
         });
         it('el XLSX incluye la columna LITROS', async () => {
             const ExcelJS = require('exceljs');
